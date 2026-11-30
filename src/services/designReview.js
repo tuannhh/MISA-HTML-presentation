@@ -1,5 +1,5 @@
 // Vòng AI tự soát sau khi dựng bài (DESIGN_REVIEW): chụp từng trang đã dựng → model đọc ảnh chấm theo danh sách kiểm
-// (chữ tràn/chồng, số lặp, bố cục hụt/dày, hình 3D lỗi, tương phản, chữ nhỏ) → sửa tự động trong phạm vi an toàn:
+// (chữ tràn/chồng, số lặp, bố cục hụt/dày, hình minh hoạ lỗi, tương phản, chữ nhỏ) → sửa tự động trong phạm vi an toàn:
 // đổi kiểu trình bày (chỉ trong các kiểu còn hợp nội dung), vẽ lại hoặc bỏ hình minh hoạ lỗi.
 // Hàm thuần — presentationService chụp ảnh + gọi model; tệp này lập mô tả trang, lược đồ trả lời và áp kết quả lên spec.
 import { VARIANTS, MANUAL_VARIANTS, fits, resolveVariant } from '../../shared/deck/variants.js';
@@ -22,7 +22,7 @@ const hasItemArt = (s) => (s.items || []).some((it) => it.image?.frame === 'art'
 /** Mô tả ngắn 1 trang kèm ảnh chụp — model biết bố cục, kiểu đang dùng và các kiểu được phép đổi. */
 export function slideBrief(s, i, ratio) {
   const alts = altVariants(s, ratio);
-  const art = hasSlideArt(s) ? 'hình 3D cỡ trang' : hasItemArt(s) ? 'hình 3D từng mục' : 'không';
+  const art = hasSlideArt(s) ? 'hình minh hoạ cạnh câu chốt' : hasItemArt(s) ? 'hình minh hoạ từng mục' : 'không';
   return [
     `Trang ${i + 1} · bố cục ${s.layout} · kiểu đang dùng: ${resolveVariant(s, ratio) || 'mặc định'}`,
     `kiểu có thể đổi: ${alts.length ? alts.join(', ') : '(không)'}`,
@@ -38,12 +38,12 @@ Chấm TỪNG trang theo danh sách kiểm, chỉ báo lỗi NHÌN THẤY RÕ tr
 1. overflow — chữ tràn khỏi khung/thẻ, bị cắt mất, vượt mép trang. overlap — chữ chồng lên chữ hoặc chồng lên hình (huy hiệu nhỏ cố ý đè lên mép trên thẻ then chốt là đúng thiết kế).
 2. duplicate_number — số thứ tự hiện 2 lần (số lớn trang trí và số ngay trong tiêu đề/nhãn), nhãn lặp nguyên văn tiêu đề.
 3. empty_space — khoảng trống lớn vô nghĩa, ô/thẻ trống, nội dung dồn một góc. crowded — quá dày, các ý dính nhau, khó đọc.
-4. bad_art — hình 3D lỗi kỹ thuật: còn nền/viền xám bẩn quanh vật thể, vật thể méo/vỡ, có chữ/ký tự trong hình. art_mismatch — hình không liên quan nội dung, hoặc hình quá to lấn át chữ.
+4. bad_art — hình minh hoạ lỗi kỹ thuật: còn nền/viền xám bẩn quanh vật thể, vật thể méo/vỡ, có chữ/ký tự trong hình. art_mismatch — hình không liên quan nội dung, hoặc hình quá to lấn át chữ.
 5. low_contrast — chữ khó đọc trên nền. small_text — chữ quá nhỏ so với khung trang.
 Quyết định cho từng trang:
 - ok = true khi không có lỗi đáng kể (khi đó issues rỗng, variant rỗng, art = keep).
 - variant: CHỈ ghi khi đổi kiểu trình bày chữa được lỗi bố cục (overflow, overlap, duplicate_number, empty_space, crowded) và kiểu đó nằm trong "kiểu có thể đổi" của trang; không thì để rỗng.
-- art: redraw khi hình 3D lỗi kỹ thuật hoặc không hợp nội dung; drop khi trang tốt hơn nếu bỏ hình (vd. hình chiếm chỗ làm chữ nhỏ/dày); keep trong mọi trường hợp khác (kể cả trang không có hình).
+- art: redraw khi hình minh hoạ lỗi kỹ thuật hoặc không hợp nội dung; drop khi trang tốt hơn nếu bỏ hình (vd. hình chiếm chỗ làm chữ nhỏ/dày); keep trong mọi trường hợp khác (kể cả trang không có hình).
 Chữ phải là phần chính, dễ đọc từ cuối phòng họp: chữ thân bài nhìn nhỏ hơn khoảng 1/45 chiều cao trang → small_text.
 - detail: ≤ 20 từ tiếng Việt, nêu đúng chỗ lỗi.
 Trả đúng số trang được gửi, theo số trang ghi trong mô tả.`;

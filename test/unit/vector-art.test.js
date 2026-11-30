@@ -124,23 +124,23 @@ async function build(vectorArt, { failSubject = 'FAIL' } = {}) {
   return { spec: st.spec, created, calls };
 }
 
-test('buildDeck: hình từng thẻ là vector (model viết SVG), hình bìa vẫn là ảnh 3D; mã hỏng thử lại 1 lần rồi bỏ cả bộ của trang', async () => {
+test('buildDeck: hình từng thẻ là vector (model viết SVG), bìa không vẽ ảnh 3D; mã hỏng thử lại 1 lần rồi bỏ cả bộ của trang', async () => {
   const { spec, created, calls } = await build(true);
-  assert.ok(spec.slides[0].image?.asset, 'bìa có hình');
-  assert.equal(calls.image.length, 1, 'chỉ hình bìa đi đường vẽ ảnh');
+  assert.ok(!spec.slides[0].image?.asset, 'bìa không còn hình 3D');
+  assert.equal(calls.image.length, 0, 'không gọi model vẽ ảnh');
   assert.ok(spec.slides[1].items.every((it) => it.image?.asset && it.image.frame === 'art'), 'trọn bộ hình vector cho từng thẻ');
   assert.ok(spec.slides[2].items.every((it) => !it.image), 'thiếu 1 hình → không gắn dở bộ hình');
   const fail = calls.vector.filter((c) => c.subject === 'FAIL');
   assert.deepEqual(fail.map((c) => c.thinking), ['low', ''], 'mã hỏng: thử lại 1 lần với mức suy luận mặc định');
   assert.equal(calls.vector.filter((c) => c.subject !== 'FAIL').length, 3);
   assert.equal(created.filter((a) => /^ai-hinh-vector-trang-2-muc-/.test(a.originalName)).length, 2);
-  assert.equal(created.filter((a) => /^ai-hinh-3d-trang-1$/.test(a.originalName)).length, 1);
+  assert.equal(created.filter((a) => /^ai-hinh-3d-/.test(a.originalName)).length, 0);
 });
 
-test('buildDeck: AI_ART_VECTOR tắt → mọi hình đi đường vẽ ảnh 3D như cũ', async () => {
+test('buildDeck: AI_ART_VECTOR tắt → không vẽ hình minh hoạ nào (không lùi về ảnh 3D tách nền)', async () => {
   const { spec, calls, created } = await build(false, { failSubject: 'a box' });
   assert.equal(calls.vector.length, 0);
-  assert.equal(calls.image.length, 5);
-  assert.ok(spec.slides[1].items.every((it) => it.image?.asset));
-  assert.equal(created.filter((a) => /^ai-hinh-vector-/.test(a.originalName)).length, 0);
+  assert.equal(calls.image.length, 0);
+  assert.ok(spec.slides[1].items.every((it) => !it.image));
+  assert.equal(created.filter((a) => /^ai-hinh-/.test(a.originalName)).length, 0);
 });

@@ -2,8 +2,7 @@
 // bộ hình 3D đồng bộ (trọn bộ hoặc bỏ), hiển thị màu phần + thanh tiến độ.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import sharp from 'sharp';
-import { prepareOutline, applyDirection, planArt, artPrompt, cutoutArt, tidySlide, cropPage } from '../../src/services/artDirection.js';
+import { prepareOutline, applyDirection, planArt, tidySlide, cropPage } from '../../src/services/artDirection.js';
 import { normalizeSpec } from '../../src/services/specService.js';
 import { createPresentationService } from '../../src/services/presentationService.js';
 import { loadConfig } from '../../src/config/index.js';
@@ -86,7 +85,7 @@ test('artDirect(honor): giữ biến thể AI chọn nếu hợp nội dung; bi�
   assert.notEqual(spec.slides[1].variant, 'matrix', 'ma trận 2×2 cần đúng 4 mục');
 });
 
-test('planArt: ưu tiên bìa → mở đầu phần → bộ hình từng mục (trọn bộ) → hình trang khác; đúng hạn mức', () => {
+test('planArt: chỉ bộ hình từng mục (trọn bộ) — không còn hình cỡ trang cho bìa / mở phần / trang ý chính; đúng hạn mức', () => {
   const spec = {
     slides: [
       { layout: 'cover', items: [] },
@@ -106,31 +105,8 @@ test('planArt: ưu tiên bìa → mở đầu phần → bộ hình từng mục
     { slide: 'a chart', items: [] },
   ];
   const all = planArt(spec, arts, 99);
-  assert.deepEqual(all.map((w) => `${w.slide}:${w.item}`), ['0:null', '2:null', '1:0', '1:1', '1:2', '3:null']);
-  const four = planArt(spec, arts, 4);
-  assert.deepEqual(four.map((w) => `${w.slide}:${w.item}`), ['0:null', '2:null', '3:null'], 'bộ 3 hình không vừa hạn mức → bỏ cả bộ, không vẽ dở');
-  assert.match(artPrompt('a lock', 'red'), /a lock\. .*coral red/);
-  // Trang ý chính nhiều chữ không nhận hình cỡ trang (chữ sẽ bị co nhỏ).
-  const long = 'x'.repeat(90);
-  const dense = { slides: [{ layout: 'bullets', items: [1, 2, 3, 4].map((k) => ({ title: `Ý ${k}`, text: long })) }, { layout: 'bullets', items: [{ title: 'A', text: 'ngắn' }, { title: 'B', text: 'ngắn' }] }] };
-  assert.deepEqual(planArt(dense, [{ slide: 'a maze', items: [] }, { slide: 'a key', items: [] }], 9).map((w) => w.slide), [1]);
-});
-
-test('cutoutArt: nền sáng → trong suốt, vật thể giữ nguyên; nền tối giữ nguyên ảnh', async () => {
-  // Nền ngà 64×64, vật thể đỏ 24×24 ở giữa.
-  const obj = await sharp({ create: { width: 24, height: 24, channels: 3, background: '#E3262E' } }).png().toBuffer();
-  const img = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#F4F1EC' } }).composite([{ input: obj, left: 20, top: 20 }]).png().toBuffer();
-  const { data, info } = await sharp(await cutoutArt(img)).raw().toBuffer({ resolveWithObject: true });
-  assert.equal(info.channels, 4);
-  assert.equal(data[3], 0, 'góc trong suốt');
-  assert.ok(info.width === info.height && info.width < 40, `cắt sát vật thể + lề đều: ${info.width}×${info.height}`);
-  const c = info.width >> 1;
-  const mid = (c * info.width + c) * 4;
-  assert.deepEqual([...data.subarray(mid, mid + 4)], [0xe3, 0x26, 0x2e, 255], 'tâm vật thể giữ màu, không trong suốt');
-  const dark = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#223344' } }).png().toBuffer();
-  assert.equal(await cutoutArt(dark), dark);
-  const blank = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#FFFFFF' } }).png().toBuffer();
-  assert.equal(await cutoutArt(blank), blank, 'loang hết ảnh (vật thể trắng liền nền) → giữ nguyên');
+  assert.deepEqual(all.map((w) => `${w.slide}:${w.item}`), ['1:0', '1:1', '1:2']);
+  assert.deepEqual(planArt(spec, arts, 2), [], 'bộ 3 hình không vừa hạn mức → bỏ cả bộ, không vẽ dở');
 });
 
 test('tidySlide: bỏ chỉ dẫn số trang nguồn, tiền tố "Phần N ·" ở trang mở đầu phần, nhãn chỉ là số thứ tự, "Bước N:" đầu tiêu đề bước', () => {
@@ -190,8 +166,8 @@ test('render: trang thuộc phần có lớp pt-N + biến màu phần; chân tr
   assert.doesNotMatch(d.slides[3], / has-art/, 'logo/ảnh người dùng trên thẻ giữ ô nền trắng');
 });
 
-// Toàn luồng dựng bài với chỉ đạo thiết kế (AI giả): phần + biến thể + bộ hình 3D vào đúng trang/thẻ.
-test('buildDeck (chỉ đạo thiết kế): spec có phần, biến thể AI chọn, hình 3D bìa + từng thẻ; trang lẫn thiếu hình không gắn dở', async () => {
+// Toàn luồng dựng bài với chỉ đạo thiết kế (AI giả): phần + biến thể + bộ hình vector vào đúng thẻ; bìa không còn hình 3D.
+test('buildDeck (chỉ đạo thiết kế): spec có phần, biến thể AI chọn, hình vector từng thẻ, bìa không vẽ ảnh; trang lẫn thiếu hình không gắn dở', async () => {
   process.env.NODE_ENV = 'test';
   const base = loadConfig();
   const config = { ...base, design: { direct: true }, aiImages: { ...base.aiImages, enabled: true, perDeck: 6, artPerDeck: 10 } };
@@ -215,10 +191,12 @@ test('buildDeck (chỉ đạo thiết kế): spec có phần, biến thể AI ch
         ],
       };
     },
-    async generateImage({ prompt }) {
+    async generateImage() {
+      throw new Error('không được vẽ ảnh 3D');
+    },
+    async vectorArt({ subject }) {
       n += 1;
-      if (/^FAIL/.test(prompt)) throw new Error('model lỗi');
-      return { buffer: await sharp({ create: { width: 300, height: 300, channels: 3, background: '#F0EEEA' } }).png().toBuffer() };
+      return /^FAIL/.test(subject) ? '' : '<svg viewBox="0 0 128 128"><circle cx="64" cy="64" r="40" fill="#3366CC"/><rect x="30" y="30" width="20" height="20" fill="#FFCC00"/><circle cx="90" cy="90" r="12" fill="#FFFFFF"/></svg>';
     },
   };
   const svc = createPresentationService({
@@ -239,9 +217,10 @@ test('buildDeck (chỉ đạo thiết kế): spec có phần, biến thể AI ch
   assert.deepEqual(s.slides.map((x) => x.part), [0, 0, 1, 1]);
   assert.equal(s.style, 'soft');
   assert.equal(s.slides[1].variant, 'rows', 'biến thể AI chọn được giữ');
-  assert.ok(s.slides[0].image?.asset, 'bìa có hình 3D');
+  assert.ok(!s.slides[0].image?.asset, 'bìa không còn hình 3D');
   assert.ok(s.slides[1].items.every((it) => it.image?.asset), 'trọn bộ hình cho từng thẻ');
   assert.ok(s.slides[2].items.every((it) => !it.image), 'thiếu 1 hình → không gắn dở bộ hình');
-  assert.equal(n, 5, 'bìa + 2 + 2 (trang kết không nhận hình cỡ trang)');
-  assert.ok(created.filter((a) => /^ai-hinh-3d-trang-/.test(a.originalName)).length >= 3);
+  assert.equal(n, 5, '2 + 2 hình từng thẻ (FAIL thử lại 1 lần), không vẽ hình cỡ trang');
+  assert.equal(created.filter((a) => /^ai-hinh-3d-/.test(a.originalName)).length, 0);
+  assert.equal(created.filter((a) => /^ai-hinh-vector-trang-2-muc-/.test(a.originalName)).length, 2);
 });

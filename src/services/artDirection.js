@@ -2,9 +2,9 @@
 //  1. Dọn dàn ý trước khi AI dựng: bỏ ảnh chụp sơ đồ cắt từ tệp nguồn khi trang đã có đủ chữ (tránh vừa ảnh vừa chữ lặp nhau, gắn nhầm trang),
 //     bỏ chữ rác của trang video chưa có video ("Slide 5"), bỏ số thứ tự gõ tay khi bố cục tự đánh số.
 //  2. Áp kết quả AI: chia phần (màu + tiến độ), phong cách, biến thể theo nghĩa nội dung.
-//  3. Bộ hình minh hoạ 3D đồng bộ cả bài: lập danh sách cần vẽ trong hạn mức, câu lệnh theo một phong cách cố định, làm trắng nền hình.
-// Hàm thuần (trừ cutoutArt dùng sharp) — presentationService gọi trong lượt dựng bài.
-import sharp from 'sharp';
+//  3. Bộ hình minh hoạ vector đồng bộ cả bài (từng thẻ + cạnh câu chốt): lập danh sách cần vẽ trong hạn mức.
+//     Không vẽ ảnh 3D cỡ trang (bìa, mở phần, kết) — ảnh AI kém đẹp và tách nền lem viền (bỏ 2026-11-30).
+// Hàm thuần — presentationService gọi trong lượt dựng bài.
 import { PART_COLORS } from '../../shared/deck/palette.js';
 import { VARIANTS } from '../../shared/deck/render.js';
 import { plainText, hasRich } from '../../shared/deck/rich.js';
@@ -66,7 +66,7 @@ export function prepareOutline(outline, cropPages = new Map()) {
 /**
  * Áp chỉ đạo thiết kế của AI lên bài đã ghép (TRƯỚC normalizeSpec): phần + màu, phong cách. Biến thể và mô tả hình được tách riêng
  * (normalizeSpec bỏ trường lạ và đưa biến thể mặc định về '').
- * @returns {{ variants: string[], arts: Array<{ slide: string, items: string[] }> }}
+ * @returns {{ variants: string[], arts: Array<{ quote: string, items: Array<{ title: string, art: string }> }> }}
  */
 export function applyDirection(composed, raw) {
   const n = composed.slides.length;
@@ -104,7 +104,6 @@ export function applyDirection(composed, raw) {
   });
   const variants = composed.slides.map((s) => (typeof s.variant === 'string' && VARIANTS[s.layout]?.includes(s.variant) ? s.variant : ''));
   const arts = composed.slides.map((s, i) => ({
-    slide: typeof s.art === 'string' ? s.art.trim() : '',
     quote: quoteArt[i],
     items: (Array.isArray(s.items) ? s.items : []).map((it) => ({ title: plainText(it?.title || ''), art: typeof it?.art === 'string' ? it.art.trim() : '' })),
   }));
@@ -444,25 +443,15 @@ export function tidyHeads(spec) {
   return fixed;
 }
 
-// Trang nhận hình minh hoạ cỡ trang (ô ảnh của bố cục) · trang nhận hình cho từng mục.
-const HERO_LAYOUTS = new Set(['cover', 'section', 'closing', 'bullets', 'image', 'quote']);
+// Trang nhận hình cho từng mục. Không còn hình cỡ trang (bìa / mở phần / kết / trang ý chính): ảnh 3D tách nền đã bỏ.
 const ITEM_LAYOUTS = new Set(['cards', 'bullets', 'agenda']);
 
 /**
- * Danh sách hình cần vẽ trong hạn mức `budget` — ưu tiên: bìa → trang mở đầu phần → bộ hình từng mục (trọn bộ hoặc bỏ) → hình trang khác.
- * @returns {Array<{ slide: number, item: number|null, subject: string }>}
+ * Danh sách hình (vector) cần vẽ trong hạn mức `budget` — ưu tiên: hình cạnh câu chốt cỡ lớn → bộ hình từng mục (trọn bộ hoặc bỏ).
+ * @returns {Array<{ slide: number, item: number|null, subject: string, quote?: true }>}
  */
-// Trang ý chính nhiều chữ (> 4 ý, hoặc ≥ 4 ý mà tổng chữ dài): hình cỡ trang chiếm ~40% bề ngang → chữ bị co nhỏ khó đọc → không nhận hình.
-const DENSE_TEXT = 320;
-function denseBullets(s) {
-  if (s.layout !== 'bullets') return false;
-  const items = s.items || [];
-  const chars = items.reduce((n, it) => n + plainText(it.title || '').length + plainText(it.text || '').length, 0);
-  return items.length > 4 || (items.length >= 4 && chars > DENSE_TEXT) || chars > DENSE_TEXT * 1.5;
-}
-
 export function planArt(spec, arts, budget) {
-  const hero = [];
+  const quotes = [];
   const sets = [];
   spec.slides.forEach((s, i) => {
     const a = arts[i];
@@ -472,159 +461,20 @@ export function planArt(spec, arts, budget) {
     const userMedia = !!(s.image?.asset || s.video || items.some((it) => it.image?.asset));
     // Câu chốt cỡ lớn kèm hình (trang không có ô ảnh riêng): hình đặt ở slide.image, hiện bên phải câu chốt — thay bộ hình từng mục.
     if (!userMedia && a.quote && s.callout?.style === 'quote' && QUOTE_ART.has(s.layout)) {
-      hero.push({ slide: i, item: null, subject: a.quote, quote: true });
+      quotes.push({ slide: i, item: null, subject: a.quote, quote: true });
       return;
     }
     if (!userMedia && ITEM_LAYOUTS.has(s.layout) && items.length >= 2 && items.length <= 6 && itemArts.every(Boolean)) {
       sets.push(itemArts.map((subject, k) => ({ slide: i, item: k, subject })));
-      return;
     }
-    if (a.slide && !userMedia && HERO_LAYOUTS.has(s.layout) && !denseBullets(s)) hero.push({ slide: i, item: null, subject: a.slide });
   });
-  const rank = (s) => (s.layout === 'cover' ? 0 : s.layout === 'section' || s.layout === 'closing' || s.callout?.style === 'quote' ? 1 : 2);
-  hero.sort((x, y) => rank(spec.slides[x.slide]) - rank(spec.slides[y.slide]) || x.slide - y.slide);
   const out = [];
   const take = (list) => {
     if (out.length + list.length > budget) return false;
     out.push(...list);
     return true;
   };
-  for (const h of hero.filter((h) => rank(spec.slides[h.slide]) < 2)) take([h]);
+  for (const q of quotes) take([q]);
   for (const set of sets) take(set);
-  for (const h of hero.filter((h) => rank(spec.slides[h.slide]) === 2)) take([h]);
   return out;
-}
-
-// Một phong cách cho cả bài (bộ hình đồng bộ); màu chủ đạo theo màu phần của trang. Không bóng đổ/vật liệu trong suốt: nền được tách
-// (cutoutArt) để hình nổi trên mọi nền trang, bóng do CSS tạo.
-const ART_COLOR_WORDS = { blue: 'cobalt blue', red: 'coral red', green: 'mint green', violet: 'soft violet', amber: 'warm amber', cyan: 'teal cyan' };
-export const ART_STYLE =
-  'Glossy 3D clay-style illustration, single centered object, soft studio lighting, smooth rounded shapes, solid opaque materials (no glass, no transparent parts), no particles, no splashes, no flying fragments or light streaks, isolated object floating on a seamless pure white background with no ground shadow and no reflection, generous empty space around the object, clean and friendly, high detail.';
-
-export function artPrompt(subject, partColor) {
-  const tone = ART_COLOR_WORDS[partColor] || 'cobalt blue';
-  return `${String(subject).trim().slice(0, 300)}. ${ART_STYLE} Pastel palette dominated by ${tone}, with white and a few small warm accents.`;
-}
-
-/**
- * Tách nền hình 3D (model vẽ vật thể trên nền trắng/ngà) → PNG nền trong suốt, cắt sát vật thể, để hình "nổi" trên mọi nền trang
- * (tối lẫn sáng) thay vì nằm trong một ô trắng.
- *  - Loang từ mép ảnh qua: điểm gần màu nền (trung bình 4 góc), và bóng đổ — điểm xám tối hơn nền, đổi sắc mượt so với điểm bên cạnh
- *    (mép vật thể đổi sắc gắt → loang dừng, vật thể màu xám không bị ăn).
- *  - Điểm trong vùng nền được tách ngược khỏi màu nền ("màu → độ trong suốt"): bóng xám thành bóng đen mờ (đổ đúng trên nền tối),
- *    viền khử răng cưa thành viền bán trong suốt; sát vật thể độ phủ tăng dần về 1 → viền liền, không thành nét sẫm răng cưa.
- *  - Cắt sát phần còn thấy + lề đều → vật thể to, cân giữa ô.
- * Nền tối/không đều, hoặc loang ăn gần hết hình (vật thể màu trắng liền nền) → giữ nguyên ảnh (an toàn hơn cắt hỏng).
- */
-const CUT_LO = 6; // lệch ≤ mức này so với nền (nhiễu nén) → trong suốt hoàn toàn
-const CUT_HI = 44; // lệch từ đây trở lên → không còn là nền (dừng loang), trừ bóng đổ
-const CUT_EDGE = 22; // từ mức lệch này tới CUT_HI: vùng chuyển tiếp sát vật thể
-const SHADOW_TINT = 0.12; // bóng đổ: tỷ lệ sáng từng kênh so với nền chênh nhau ≤ mức này (xám trung tính)
-const SHADOW_STEP = 3; // bóng đổ: độ sáng đổi ≤ mức này giữa 2 điểm kề nhau (chuyển sắc mượt)
-const CUT_PAD = 0.07; // lề quanh vật thể sau khi cắt sát (tỷ lệ cạnh ảnh)
-
-export async function cutoutArt(buffer, { maxSide = 1024 } = {}) {
-  const { data, info } = await sharp(buffer).removeAlpha().resize({ width: maxSide, height: maxSide, fit: 'inside', withoutEnlargement: true }).raw().toBuffer({ resolveWithObject: true });
-  const { width: w, height: h } = info;
-  const k = Math.max(4, Math.round(Math.min(w, h) * 0.03));
-  const bg = [0, 0, 0];
-  for (const [x0, y0] of [[0, 0], [w - k, 0], [0, h - k], [w - k, h - k]]) {
-    for (let y = y0; y < y0 + k; y += 1) for (let x = x0; x < x0 + k; x += 1) for (let c = 0; c < 3; c += 1) bg[c] += data[(y * w + x) * 3 + c];
-  }
-  for (let c = 0; c < 3; c += 1) bg[c] /= 4 * k * k;
-  if (bg.some((v) => v < 200)) return buffer;
-  const n = w * h;
-  const dist = new Uint8Array(n);
-  const lum = new Uint8Array(n);
-  const shade = new Uint8Array(n); // 1 = xám trung tính tối hơn nền (có thể là bóng đổ)
-  for (let p = 0; p < n; p += 1) {
-    const o = p * 3;
-    const r = data[o] / bg[0];
-    const g = data[o + 1] / bg[1];
-    const b = data[o + 2] / bg[2];
-    dist[p] = Math.min(255, Math.max(Math.abs(data[o] - bg[0]), Math.abs(data[o + 1] - bg[1]), Math.abs(data[o + 2] - bg[2])));
-    lum[p] = Math.round((data[o] + data[o + 1] + data[o + 2]) / 3);
-    shade[p] = Math.max(r, g, b) < 1 && Math.max(r, g, b) - Math.min(r, g, b) <= SHADOW_TINT ? 1 : 0;
-  }
-  const seen = new Uint8Array(n);
-  const queue = new Int32Array(n);
-  let head = 0;
-  let tail = 0;
-  const push = (q, from) => {
-    if (seen[q]) return;
-    if (dist[q] < CUT_HI || (shade[q] && shade[from] && Math.abs(lum[q] - lum[from]) <= SHADOW_STEP)) {
-      seen[q] = 1;
-      queue[tail++] = q;
-    }
-  };
-  const seed = (q) => {
-    if (!seen[q] && dist[q] < CUT_HI) {
-      seen[q] = 1;
-      queue[tail++] = q;
-    }
-  };
-  for (let x = 0; x < w; x += 1) {
-    seed(x);
-    seed((h - 1) * w + x);
-  }
-  for (let y = 0; y < h; y += 1) {
-    seed(y * w);
-    seed(y * w + w - 1);
-  }
-  while (head < tail) {
-    const p = queue[head++];
-    const x = p % w;
-    if (x > 0) push(p - 1, p);
-    if (x < w - 1) push(p + 1, p);
-    if (p >= w) push(p - w, p);
-    if (p < n - w) push(p + w, p);
-  }
-  if (tail > n * 0.93) return buffer; // hầu như không còn vật thể → nhiều khả năng ăn vào vật màu trắng
-  const out = Buffer.alloc(n * 4);
-  let x0 = w;
-  let y0 = h;
-  let x1 = -1;
-  let y1 = -1;
-  for (let p = 0; p < n; p += 1) {
-    const i = p * 3;
-    const o = p * 4;
-    let a = 1;
-    if (seen[p]) {
-      if (dist[p] <= CUT_LO) continue; // trong suốt (RGBA = 0)
-      // Độ phủ nhỏ nhất để điểm = nền trộn với một màu hợp lệ.
-      a = 0;
-      for (let c = 0; c < 3; c += 1) {
-        const d = data[i + c] - bg[c];
-        a = Math.max(a, d < 0 ? -d / bg[c] : d / Math.max(1, 255 - bg[c]));
-      }
-      if (!shade[p]) {
-        const t = Math.min(1, Math.max(0, (dist[p] - CUT_EDGE) / (CUT_HI - CUT_EDGE)));
-        a += (1 - a) * t * t;
-      }
-      a = Math.min(1, a);
-      if (a <= 0.02) continue;
-    }
-    for (let c = 0; c < 3; c += 1) out[o + c] = a === 1 ? data[i + c] : Math.min(255, Math.max(0, Math.round((data[i + c] - bg[c] * (1 - a)) / a)));
-    out[o + 3] = Math.round(a * 255);
-    // Khung cắt: chỉ tính phần thấy rõ (bóng mờ ở rìa không kéo rộng khung).
-    if (a >= 0.25) {
-      const x = p % w;
-      const y = (p - x) / w;
-      if (x < x0) x0 = x;
-      if (x > x1) x1 = x;
-      if (y < y0) y0 = y;
-      if (y > y1) y1 = y;
-    }
-  }
-  const img = sharp(out, { raw: { width: w, height: h, channels: 4 } });
-  if (x1 < x0) return img.png().toBuffer();
-  const side = Math.max(x1 - x0 + 1, y1 - y0 + 1);
-  const pad = Math.round(side * CUT_PAD);
-  const cut = await img.extract({ left: x0, top: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 }).png().toBuffer();
-  const clear = { r: 0, g: 0, b: 0, alpha: 0 };
-  return sharp(cut)
-    .resize({ width: side, height: side, fit: 'contain', background: clear })
-    .extend({ top: pad, bottom: pad, left: pad, right: pad, background: clear })
-    .png()
-    .toBuffer();
 }

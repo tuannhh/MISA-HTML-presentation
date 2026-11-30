@@ -34,7 +34,7 @@ import { mapModelDeck, IMAGE_ASPECTS } from './geminiService.js';
 import { artDirect } from '../../shared/deck/variants.js';
 import { typesetBrief, applyTypeset } from './typeset.js';
 import { lintScore, lintTotals, lintFixes } from './deckLint.js';
-import { prepareOutline, applyDirection, planArt, artPrompt, cutoutArt, cropPage, tidyNumbers, tidyHeads } from './artDirection.js';
+import { prepareOutline, applyDirection, planArt, cropPage, tidyNumbers, tidyHeads } from './artDirection.js';
 import { applyReview, slideBrief, REVIEW_BATCH, fitTrials, fitProbe, applyFit, FIT_TIGHT } from './designReview.js';
 import { removeBackground } from './cutoutService.js';
 import { sanitizeSvg, renderVectorArt } from './vectorArt.js';
@@ -803,10 +803,10 @@ export function createPresentationService({ config, repos, storage, gemini, brow
     return added;
   }
 
-  // Bộ hình minh hoạ 3D đồng bộ (chỉ đạo thiết kế): bìa, mở đầu phần, hình từng thẻ — cùng một phong cách, màu theo phần của trang.
+  // Bộ hình minh hoạ đồng bộ (chỉ đạo thiết kế): hình từng thẻ + hình cạnh câu chốt — cùng một phong cách, màu theo phần của trang.
   // Bộ hình từng mục: thiếu 1 hình → bỏ cả bộ của trang đó (trang lẫn icon và hình trông lệch). Lỗi từng hình không làm hỏng lượt dựng.
-  // Hình vector (AI_ART_VECTOR): model VIẾT mã SVG → làm sạch → dựng PNG nền trong suốt. Không qua bước tách nền nên cạnh hình luôn sắc
-  // (hình nhỏ trong thẻ / cạnh câu chốt là nơi viền tách nền lem dễ thấy nhất). Mã hỏng / hình rỗng → thử lại 1 lần; vẫn hỏng → null.
+  // Chỉ vẽ VECTOR (AI_ART_VECTOR): model VIẾT mã SVG → làm sạch → dựng PNG nền trong suốt, cạnh hình luôn sắc. Ảnh 3D do model vẽ rồi
+  // tách nền đã bỏ (2026-11-30: hình kém đẹp, viền tách nền lem). Mã hỏng / hình rỗng → thử lại 1 lần; vẫn hỏng → null.
   async function drawVector(subject, color) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       // Lượt đầu suy luận mức thấp (~10 giây/hình, đủ cho hình đơn giản); lượt thử lại để model suy luận mặc định + nhắc lỗi.
@@ -823,32 +823,24 @@ export function createPresentationService({ config, repos, storage, gemini, brow
     return null;
   }
 
-  // Hình nhỏ đi đường vector: từng mục, hoặc hình cạnh câu chốt cỡ lớn (lượt vẽ lại của vòng tự soát không mang cờ quote → nhận theo trang).
-  function vectorJob(spec, w) {
+  // Có vẽ hình minh hoạ không: AI_ART_VECTOR tắt (hoặc model không hỗ trợ viết SVG) → không vẽ hình nào, thẻ giữ biểu tượng.
+  const vectorOn = () => config.aiImages.vectorArt === true && typeof gemini.vectorArt === 'function';
+
+  // Vẽ 1 hình minh hoạ vector nền trong suốt → asset id, lỗi → null (trang giữ biểu tượng / ô trống như cũ).
+  // Chỉ hình từng mục + hình cạnh câu chốt (lượt vẽ lại của vòng tự soát không mang cờ quote → nhận theo trang). Hình cỡ trang của
+  // bìa / mở phần / kết (bài dựng trước 2026-11-30) → null: không còn đường vẽ ảnh 3D.
+  async function drawArt(tenantId, id, spec, w) {
     const sl = spec.slides[w.slide];
     const small = w.item !== null || w.quote === true || (sl?.callout?.style === 'quote' && !['cover', 'section', 'closing'].includes(sl.layout));
-    return config.aiImages.vectorArt === true && small && typeof gemini.vectorArt === 'function';
-  }
-  const artQueue = (spec, w) => (vectorJob(spec, w) ? vectorQueue : aiQueue);
-
-  // Vẽ 1 hình minh hoạ nền trong suốt → asset id, lỗi → null (trang giữ biểu tượng / ô trống như cũ).
-  //  - hình từng mục + hình cạnh câu chốt (nhỏ): vector khi AI_ART_VECTOR bật; hình chủ đạo bìa / mở phần / kết (lớn): ảnh 3D tách nền.
-  async function drawArt(tenantId, id, spec, w) {
-    const color = spec.parts?.[spec.slides[w.slide]?.part]?.color;
-    const vector = vectorJob(spec, w);
+    if (!vectorOn() || !small) return null;
+    const color = spec.parts?.[sl?.part]?.color;
     try {
-      let img;
-      if (vector) {
-        img = await drawVector(w.subject, color);
-        if (!img) {
-          logger.warn('ai_art_failed', { id, slide: w.slide, item: w.item, code: 'VECTOR_INVALID' });
-          return null;
-        }
-      } else {
-        const out = await gemini.generateImage({ prompt: artPrompt(w.subject, color), aspectRatio: '1:1' });
-        img = await normalizeImage(await cutoutArt(out.buffer), { maxSide: 1024 });
+      const img = await drawVector(w.subject, color);
+      if (!img) {
+        logger.warn('ai_art_failed', { id, slide: w.slide, item: w.item, code: 'VECTOR_INVALID' });
+        return null;
       }
-      const a = await storeImage({ tenant_id: tenantId, id }, 'image', img, `ai-hinh-${vector ? 'vector' : '3d'}-trang-${w.slide + 1}${w.item === null ? '' : `-muc-${w.item + 1}`}`);
+      const a = await storeImage({ tenant_id: tenantId, id }, 'image', img, `ai-hinh-vector-trang-${w.slide + 1}${w.item === null ? '' : `-muc-${w.item + 1}`}`);
       return a.id;
     } catch (err) {
       logger.warn('ai_art_failed', { id, slide: w.slide, item: w.item, code: err.code || null, err: err instanceof HttpError ? undefined : err.message });
@@ -856,14 +848,14 @@ export function createPresentationService({ config, repos, storage, gemini, brow
     }
   }
 
-  // Bộ hình 3D của bài theo kế hoạch planArt → { added, subjects } (subjects: "trang:mục" → mô tả vật thể, để vòng tự soát vẽ lại).
+  // Bộ hình vector của bài theo kế hoạch planArt → { added, subjects } (subjects: "trang:mục" → mô tả vật thể, để vòng tự soát vẽ lại).
   async function illustrateArt(tenantId, id, spec, arts) {
-    const plan = planArt(spec, arts, config.aiImages.artPerDeck);
+    const plan = vectorOn() ? planArt(spec, arts, config.aiImages.artPerDeck) : [];
     const done = new Map(); // "trang:mục" → asset
     const subjects = new Map(plan.map((w) => [`${w.slide}:${w.item}`, w.subject]));
     await Promise.all(
       plan.map((w) =>
-        artQueue(spec, w).run(async () => {
+        vectorQueue.run(async () => {
           const asset = await drawArt(tenantId, id, spec, w);
           if (asset) done.set(`${w.slide}:${w.item}`, asset);
         }),
@@ -966,7 +958,7 @@ export function createPresentationService({ config, repos, storage, gemini, brow
       const got = new Map();
       await Promise.all(
         res.redraw.map((w) =>
-          artQueue(spec, w).run(async () => {
+          vectorQueue.run(async () => {
             const subject = subjects?.get(`${w.slide}:${w.item}`);
             const asset = subject ? await drawArt(tenantId, id, spec, { ...w, subject }) : null;
             if (asset) got.set(`${w.slide}:${w.item}`, asset);

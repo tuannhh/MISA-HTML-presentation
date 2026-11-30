@@ -809,3 +809,10 @@ kéo góc theo tỷ lệ, tương tự với ảnh / video chèn thêm.
   ảnh trái với ảnh 150% + dời khối; trang tự do ở chế độ soạn (thanh nổi đủ Cỡ / Giãn dòng / Giãn chữ / I, gửi `deck:ellook`).
 - Giới hạn: kéo khối ảnh bìa ra sát mép sẽ bị cắt ở mép trang (lề cắt 1200px theo khung trang); nới khung tự động chỉ khi người dùng chủ động đổi cỡ /
   giãn (gõ chữ dài vẫn tự co như cũ); Times New Roman hiển thị bằng Tinos (giống số đo, khác nét chút ít).
+
+## 2026-11-30 — Bỏ ảnh minh hoạ 3D tách nền (bìa / mở phần / kết)
+- Người dùng chê hình 3D cỡ trang do model vẽ (vd. ngọn hải đăng trên bìa) xấu, viền tách nền lem nhem → **bỏ hẳn** đường vẽ ảnh 3D:
+  - Prompt/schema `designDeck` (direct) không còn trường `art` cỡ trang; luật 10e nói rõ không có hình cỡ trang. Ảnh minh hoạ AI cũ (`imagePrompt`) bỏ gợi ý "minh hoạ 3D".
+  - `planArt` chỉ còn hình cạnh câu chốt + bộ hình từng mục (đều vector); `drawArt` chỉ đi `drawVector`, hình cỡ trang / `AI_ART_VECTOR` tắt → null.
+  - Xoá `ART_STYLE`, `artPrompt`, `cutoutArt` (artDirection.js) và test của chúng; `designReview` đổi chữ "hình 3D" → "hình minh hoạ".
+- Bài đã dựng trước đó giữ nguyên ảnh đang có. Test cập nhật: art-direction, emphasis, vector-art, design-review, typeset (419/419).

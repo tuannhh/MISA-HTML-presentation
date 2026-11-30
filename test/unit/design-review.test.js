@@ -105,7 +105,7 @@ test('applyReview: chỉ đổi kiểu khi có lỗi bố cục + kiểu nằm t
   });
   const alts = altVariants(spec.slides[2], 16 / 9);
   assert.ok(alts.includes('rows') && !alts.includes('grid') && !alts.includes('venn'), 'không gồm kiểu đang dùng / kiểu chỉ người dùng chọn');
-  assert.match(slideBrief(spec.slides[1], 1, 16 / 9), /^Trang 2 · bố cục cards · kiểu đang dùng: grid · .*hình minh hoạ: hình 3D từng mục/);
+  assert.match(slideBrief(spec.slides[1], 1, 16 / 9), /^Trang 2 · bố cục cards · kiểu đang dùng: grid · .*hình minh hoạ: hình minh hoạ từng mục/);
   const res = applyReview(spec, [
     { slide: 1, ok: false, issues: [{ kind: 'bad_art', detail: 'nền xám' }], variant: '', art: 'redraw' },
     { slide: 2, ok: false, issues: [{ kind: 'art_mismatch', detail: 'hình to' }], variant: '', art: 'redraw' },
@@ -165,13 +165,16 @@ test('buildDeck + tự soát: chụp mọi trang, gửi theo lượt, vẽ lại
           parts: [],
           slides: [
             { ref: 'S1', layout: 'cover', variant: 'split', title: 'Bìa', art: 'a shield' },
-            { ref: 'S2', layout: 'cards', variant: 'grid', title: 'Kiểu lừa', art: '', items: [{ title: 'KIỂU 01: Ngân hàng', text: 'gọi', art: '' }, { title: 'KIỂU 02: Công an', text: 'doạ', art: '' }] },
+            { ref: 'S2', layout: 'cards', variant: 'grid', title: 'Kiểu lừa', art: '', items: [{ title: 'KIỂU 01: Ngân hàng', text: 'gọi', art: 'a bank' }, { title: 'KIỂU 02: Công an', text: 'doạ', art: 'a badge' }] },
           ],
         };
       },
       async generateImage() {
+        throw new Error('không được vẽ ảnh 3D');
+      },
+      async vectorArt() {
         draws += 1;
-        return { buffer: await sharp({ create: { width: 64, height: 64, channels: 3, background: '#F0EEEA' } }).png().toBuffer() };
+        return '<svg viewBox="0 0 128 128"><circle cx="64" cy="64" r="40" fill="#3366CC"/><rect x="30" y="30" width="20" height="20" fill="#FFCC00"/><circle cx="90" cy="90" r="12" fill="#FFFFFF"/></svg>';
       },
       reviewSlides: reviewImpl,
     };
@@ -201,7 +204,7 @@ test('buildDeck + tự soát: chụp mọi trang, gửi theo lượt, vẽ lại
   let seen = null;
   const ok = await run(async ({ shots }) => {
     seen = shots;
-    return { slides: [{ slide: 1, ok: false, issues: [{ kind: 'bad_art', detail: 'nền xám' }], variant: '', art: 'redraw' }, { slide: 2, ok: false, issues: [{ kind: 'empty_space', detail: 'trống' }], variant: 'rows', art: 'keep' }] };
+    return { slides: [{ slide: 1, ok: true, issues: [], variant: '', art: 'keep' }, { slide: 2, ok: false, issues: [{ kind: 'bad_art', detail: 'méo' }, { kind: 'empty_space', detail: 'trống' }], variant: 'rows', art: 'redraw' }] };
   });
   assert.equal(ok.st.failed, undefined, ok.st.failed);
   assert.equal(ok.shotCalls.length, 1);
@@ -210,9 +213,10 @@ test('buildDeck + tự soát: chụp mọi trang, gửi theo lượt, vẽ lại
   assert.ok(Buffer.isBuffer(seen[0].jpeg) && seen[0].jpeg[0] === 0xff, 'ảnh gửi model là JPEG');
   assert.match(seen[1].brief, /^Trang 2 · bố cục cards/);
   const s = ok.st.spec;
-  assert.equal(ok.draws, 2, 'bìa + 1 lần vẽ lại');
-  assert.equal(ok.removed.length, 1, 'hình cũ bị thay → xoá');
-  assert.ok(s.slides[0].image.asset && s.slides[0].image.asset !== ok.removed[0]);
+  assert.equal(ok.draws, 4, '2 hình từng thẻ + vẽ lại cả bộ');
+  assert.equal(ok.removed.length, 2, 'hình cũ bị thay → xoá');
+  assert.ok(!s.slides[0].image?.asset, 'bìa không có hình 3D');
+  assert.ok(s.slides[1].items.every((it) => it.image?.asset && !ok.removed.includes(it.image.asset)));
   assert.equal(s.slides[1].variant, 'rows');
   assert.deepEqual(s.slides[1].items.map((it) => [it.label, it.title]), [['Kiểu 01', 'Ngân hàng'], ['Kiểu 02', 'Công an']]);
   // Model soát lỗi → giữ bản chưa soát, bài vẫn dựng xong.
@@ -220,7 +224,7 @@ test('buildDeck + tự soát: chụp mọi trang, gửi theo lượt, vẽ lại
     throw new Error('mạng');
   });
   assert.equal(bad.st.failed, undefined);
-  assert.ok(bad.st.spec.slides[0].image?.asset);
+  assert.ok(bad.st.spec.slides[1].items.every((it) => it.image?.asset));
   assert.equal(bad.removed.length, 0);
 });
 

@@ -317,11 +317,10 @@ export function designResponseSchema({ withImagePrompt = false, direct = false }
   const base = structuredClone(DECK_RESPONSE_SCHEMA);
   const item = base.properties.slides.items;
   if (direct) {
-    // Chỉ đạo thiết kế: AI chọn biến thể theo nghĩa nội dung + mô tả vật thể cho hình minh hoạ 3D (trang và từng mục).
+    // Chỉ đạo thiết kế: AI chọn biến thể theo nghĩa nội dung + mô tả vật thể cho hình minh hoạ vector (từng mục, câu chốt). Không có hình cỡ trang.
     const art = S('mô tả TIẾNG ANH 1 vật thể làm hình minh hoạ, rỗng nếu không cần');
     item.properties.items = { type: 'ARRAY', items: { ...ITEM, properties: { ...ITEM.properties, art }, required: [...ITEM.required, 'art'] } };
     item.properties.variant = S('biến thể trình bày của layout (xem quy tắc 10c)');
-    item.properties.art = art;
     // Mục then chốt + câu chốt cuối trang (quy tắc 10i, 10j).
     item.properties.focus = { type: 'OBJECT', properties: { at: { type: 'INTEGER', description: 'số thứ tự mục/bước then chốt, 0 = không có' }, badge: S('huy hiệu ≤ 6 từ') }, required: ['at', 'badge'] };
     item.properties.takeaway = {
@@ -329,9 +328,9 @@ export function designResponseSchema({ withImagePrompt = false, direct = false }
       properties: { style: { type: 'STRING', enum: ['none', 'band', 'quote'] }, text: S('câu chốt nguyên văn từ dàn ý'), sub: S('giải thích kèm theo, tuỳ chọn'), highlight: S('1–3 từ nằm nguyên văn trong text'), art: S('mô tả TIẾNG ANH 1 vật thể ẩn dụ cho câu chốt') },
       required: ['style', 'text', 'sub', 'highlight', 'art'],
     };
-    item.required.push('variant', 'art', 'focus', 'takeaway');
+    item.required.push('variant', 'focus', 'takeaway');
     item.propertyOrdering.splice(1, 0, 'variant');
-    item.propertyOrdering.push('art', 'focus', 'takeaway');
+    item.propertyOrdering.push('focus', 'takeaway');
   }
   delete item.properties.image;
   delete item.properties.images;
@@ -397,14 +396,12 @@ const DESIGN_DIRECT_RULE = (n) => `
 ${variantGuide()}
  d. Chỉ đánh số (01, 02…) khi thứ tự có nghĩa (bước, mục lục, xếp hạng). Mục ngang hàng → biểu tượng hoặc hình minh hoạ, không dùng numbered.
     Không lặp số thứ tự: bố cục đã có số lớn thì title không mở đầu bằng "Bước 1:" / "1."; items[].value là nhãn có nghĩa ("Áp lực", "Tài sản") hoặc để rỗng — không phải "Yếu tố 1", "01". Bỏ chỉ dẫn số trang của tài liệu nguồn như "(SLIDE 3 – 10)".
- e. art (trang): mô tả TIẾNG ANH 6–14 từ về MỘT vật thể cụ thể, giàu ẩn dụ, làm hình minh hoạ 3D cho trang — với cover, section, closing và
-    trang ý chính/ảnh có ≤ 4 ý mà KHÔNG có media người dùng gắn. Ví dụ: "a smartphone caught on a fishing hook", "a shield protecting a family".
-    Trang số liệu, quy trình, dòng thời gian, so sánh, sơ đồ, trang đã có media, trang có hình cho từng mục → "".
+ e. Không có hình minh hoạ cỡ trang (bìa, mở đầu phần, kết, trang ý chính): hệ thống KHÔNG vẽ hình 3D — các trang đó dùng chữ, bố cục, màu.
  f. items[].art: trang cards/bullets/agenda có 2–6 mục NGANG HÀNG, mỗi mục là khái niệm hình dung được (kiểu lừa đảo, nhóm đối tượng, yếu tố,
     kênh…) → mô tả TIẾNG ANH 4–10 từ một vật thể cho TỪNG mục (đủ cho mọi mục của trang, khác nhau rõ). Mục trừu tượng khó vẽ hoặc trang
     nhiều chữ → "" cho cả trang. Bài này cần ÍT NHẤT ${Math.max(2, Math.round(n / 4))} trang có hình cho từng mục (ưu tiên trang cards, các nhóm
-    khái niệm của từng phần); trang có hình từng mục thì art của trang = "".
- g. art KHÔNG mô tả chữ, số, logo, thương hiệu, người thật/người nổi tiếng; KHÔNG mô tả phong cách vẽ (hệ thống áp một phong cách 3D thống nhất).
+    khái niệm của từng phần).
+ g. art KHÔNG mô tả chữ, số, logo, thương hiệu, người thật/người nổi tiếng; KHÔNG mô tả phong cách vẽ (hệ thống áp một phong cách vector thống nhất).
  h. highlight = cụm 1–4 từ đắt giá nhất của tiêu đề; icon từng mục khác nhau và đúng nghĩa.
  i. focus (trang danh sách cards/bullets/process/timeline): khi nội dung có MỘT mục/bước then chốt rõ ràng (bước chặn được kẻ gian, dấu hiệu
     nguy hiểm nhất, điều quan trọng nhất) → at = số thứ tự mục/bước đó (1, 2…), badge = huy hiệu ≤ 6 từ LẤY TỪ NỘI DUNG (vd. "Dừng lại ở đây là
@@ -452,7 +449,7 @@ const DESIGN_KEEP_RULE = `
 const IMAGE_PROMPT_RULE = `
 8. imagePrompt: với trang bìa, trang mở đầu phần và trang ý chính ít dòng (≤ 4 ý) KHÔNG có media người dùng gắn, viết mô tả
    ảnh minh hoạ bằng TIẾNG ANH (25–45 từ): chủ thể cụ thể gắn với nội dung trang, bối cảnh, góc máy, ánh sáng, phong cách
-   (ảnh chụp doanh nghiệp chân thực hoặc minh hoạ 3D hiện đại, nhất quán cả bài). TUYỆT ĐỐI không chữ, không số, không logo,
+   (ảnh chụp doanh nghiệp chân thực, nhất quán cả bài; không minh hoạ 3D). TUYỆT ĐỐI không chữ, không số, không logo,
    không thương hiệu, không người nổi tiếng. Trang số liệu, bảng, quy trình, so sánh, trang kết và trang có media → để rỗng "".`;
 
 // Liên kết "[nhãn](URL)" của dàn ý không gửi cho AI dựng bài (chỉ nhãn) — hệ thống gắn lại sau (outlineService.applyOutlineLinks).

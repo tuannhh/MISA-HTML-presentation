@@ -183,7 +183,7 @@ test('editPaths: sửa huy hiệu mục/bước và câu phụ của khối cu�
   assert.equal(applyFrameEdit(spec, 0, 'callout.sub', 'x'), false);
 });
 
-test('planArt: trang câu chốt cỡ lớn → 1 hình bên câu chốt (ưu tiên như mở đầu phần), không vẽ bộ hình từng mục', () => {
+test('planArt: trang câu chốt cỡ lớn → 1 hình bên câu chốt (ưu tiên trước bộ hình từng mục), không vẽ bộ hình từng mục; bìa không có hình', () => {
   const { spec } = parts([
     { layout: 'cover', title: 'Bìa' },
     { layout: 'cards', title: 'T', items: [{ title: 'a' }, { title: 'b' }, { title: 'c' }], callout: { tone: 'note', style: 'quote', text: 'Chốt' } },
@@ -194,11 +194,10 @@ test('planArt: trang câu chốt cỡ lớn → 1 hình bên câu chốt (ưu ti
     { slide: '', quote: 'a mousetrap', items: ['a', 'b', 'c'].map((title) => ({ title, art: `obj ${title}` })) },
     { slide: '', quote: '', items: ['a', 'b'].map((title) => ({ title, art: `obj ${title}` })) },
   ];
-  const plan = planArt(spec, arts, 3);
-  assert.deepEqual(plan.slice(0, 2).map((p) => [p.slide, p.item, p.subject]), [[0, null, 'a rocket'], [1, null, 'a mousetrap']]);
-  assert.equal(plan[1].quote, true);
-  assert.equal(plan.length, 2, 'bộ hình 2 mục vượt hạn mức → bỏ trọn bộ');
-  assert.equal(planArt(spec, arts, 4).length, 4, 'đủ hạn mức → vẽ trọn bộ');
+  const plan = planArt(spec, arts, 2);
+  assert.deepEqual(plan.map((p) => [p.slide, p.item, p.subject]), [[1, null, 'a mousetrap']], 'bìa không nhận hình 3D');
+  assert.equal(plan[0].quote, true);
+  assert.equal(planArt(spec, arts, 3).length, 3, 'đủ hạn mức → vẽ trọn bộ');
 });
 
 test('designResponseSchema (chỉ đạo thiết kế): trang có focus + takeaway bắt buộc; chế độ thường không có', () => {

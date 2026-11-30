@@ -302,13 +302,15 @@ Slide sản phẩm (PDF) thường dán nhiều ảnh chụp giao diện; trư�
 - **Chỉ đạo thiết kế** (`DESIGN_DIRECT`, mặc định bật; `src/services/artDirection.js`) thay cho ảnh minh hoạ ở trên:
   1. `prepareOutline` dọn bản sao dàn ý (bản lưu không đổi): bỏ ảnh cắt trang nguồn (`"… · trang N"`) gắn sai trang hoặc trang đã ≥ 3 dòng,
      chữ rác trang video chưa có video ("Slide 5", "02 VIDEO" → bố cục image), số gõ tay 1..n, chỉ dẫn "(SLIDE 3 – 10)".
-  2. `designDeck({direct})` thêm luật 10: `parts` [{start, title ≤ 3 từ, color theo cảm xúc}], `style`, `variant` theo nghĩa, `art` (tiếng Anh) cho
-     trang + `items[].art` cho từng mục (chỉ tiêu ≥ số trang/4 trang có bộ hình).
+  2. `designDeck({direct})` thêm luật 10: `parts` [{start, title ≤ 3 từ, color theo cảm xúc}], `style`, `variant` theo nghĩa, `items[].art` (tiếng Anh)
+     cho từng mục (chỉ tiêu ≥ số trang/4 trang có bộ hình) + `takeaway.art` cho câu chốt. **Không còn `art` cỡ trang** (bỏ 2026-11-30).
   3. `applyDirection` → `spec.parts` + `slide.part` (≥ 2 phần), `tidySlide` (bỏ "Phần N ·" ở trang section, nhãn chỉ là số/lặp tiêu đề, "Bước N:" ở
      bước, sửa hoa/thường của `highlight`); `artDirect(..., {honor:true})` giữ phong cách + biến thể AI chọn nếu hợp lệ.
-  4. `illustrateArt`: `planArt` (bìa → mở đầu phần → trọn bộ hình từng mục → hình trang khác, ≤ `AI_ART_PER_DECK`), một phong cách 3D clay
-     (`ART_STYLE`, màu theo phần), `cutoutArt` tách nền trắng → PNG trong suốt + cắt sát vật thể (bóng xám → bóng mờ thật), lưu `frame:'art'`.
-     Bộ hình từng mục thiếu 1 hình → bỏ cả bộ.
+  4. `illustrateArt`: `planArt` (hình cạnh câu chốt cỡ lớn → trọn bộ hình từng mục, ≤ `AI_ART_PER_DECK`), chỉ vẽ **vector** (mục 15), lưu
+     `frame:'art'`. Bộ hình từng mục thiếu 1 hình → bỏ cả bộ. `AI_ART_VECTOR` tắt → không vẽ hình nào.
+     **Đã bỏ ảnh 3D cỡ trang (2026-11-30)**: bìa / mở phần / kết / trang ý chính không còn hình 3D do model vẽ rồi tách nền (`ART_STYLE`,
+     `artPrompt`, `cutoutArt` đã xoá) — người dùng chê hình xấu, viền tách nền lem. Vòng tự soát đòi vẽ lại hình cỡ trang của bài cũ → `drawArt`
+     trả null (hình bị bỏ).
   - Hiển thị: `.slide.pt-N` đổi `--accent`/`--blue`… theo màu phần; chân trang = thanh tiến độ phần (`ft-parts`); số trang mở đầu phần = số phần,
     trang section giữa phần không mang số (`.sec.no-num`); `frame:'art'` → `.plate.art` / `.has-art` (không ô trắng, quầng màu phần + bóng CSS).
   5. Sau `artDirect`: `tidyNumbers` — số thứ tự gõ trong tiêu đề mục ("Kiểu 01: …", "01. …") không lặp với số bố cục tự vẽ: bố cục đã vẽ số → bỏ;
@@ -323,8 +325,8 @@ Slide sản phẩm (PDF) thường dán nhiều ảnh chụp giao diện; trư�
      - takeaway → `slide.callout {tone:'note', style: band|quote, text, sub?, highlight?}` (dải kết luận màu phần / câu chốt cỡ lớn có ngoặc kép);
        mục "Kết luận"/trùng câu chốt rời danh sách (chỉ khi còn > 2 mục), phụ đề trùng → bỏ; không chồng hộp chú thích người dùng đặt. ≤ ⌈n/3⌉ trang.
      - Câu chốt cỡ lớn: khẩu hiệu ≤ 10 từ trên trang ≤ 4 mục, ≤ ⌈n/10⌉ trang; trang dày/hết hạn mức → dải kết luận. Bố cục `QUOTE_ART_LAYOUTS`
-       (agenda/cards/stats/timeline/process) có hình 3D ẩn dụ bên câu chốt = `slide.image` (`calloutArt`: không ảnh nhấn, không video); `planArt`
-       ưu tiên hình này như trang mở đầu phần và không vẽ bộ hình từng mục cho trang đó.
+       (agenda/cards/stats/timeline/process) có hình vector ẩn dụ bên câu chốt = `slide.image` (`calloutArt`: không ảnh nhấn, không video); `planArt`
+       ưu tiên hình này trước bộ hình từng mục và không vẽ bộ hình từng mục cho trang đó.
   8. Nhãn gốc làm kicker (`tidyHeads`, dàn ý "giữ nguyên nội dung" khiến AI để trống kicker): tiền tố "PHẦN 3 · / CÂU HỎI 1 ·" của tiêu đề, cụm IN HOA
      trước "—" của phụ đề, phụ đề IN HOA nhiều cụm "·" → kicker; tiền tố tiêu đề trùng cụm đầu kicker có sẵn → bỏ khỏi tiêu đề.
   9. Đo độ vừa (`fitPass`, sau vòng soát, cùng cờ `DESIGN_REVIEW`): `browser.measureFit` lấy hệ số co chữ `--k` từng trang; trang < `FIT_TIGHT` 0,78 →
@@ -345,9 +347,9 @@ Slide sản phẩm (PDF) thường dán nhiều ảnh chụp giao diện; trư�
       huy hiệu, logo đè dòng chữ), `tiny` (k < 0,6). Điểm trang = k − phạt (`lintScore`; clip/spill/overlap 0,25 → trang chữ nguyên cỡ có lỗi vẫn rơi
       dưới `FIT_TIGHT`) → `fitPass` thử kiểu trình bày khác theo ĐIỂM (thay cho chỉ đo k ở mục 9); lỗi còn lại → `lintFixes` gỡ phần tử trang trí gây
       lỗi (huy hiệu; hình hộp câu chốt → về dạng dải). `build_ready.refit.lint` ghi tổng lỗi còn lại.
-  13. **Thị giác bìa → kết**: hình 3D chủ đạo của bìa / mở phần / trang kết đặt trên "sân khấu" quỹ đạo quay chậm (`plate` với `o.stage` →
+  13. **Thị giác bìa → kết** (từ 2026-11-30 AI không còn vẽ hình cỡ trang — sân khấu chỉ hiện với ảnh `frame:'art'` có sẵn của bài cũ): hình 3D chủ đạo của bìa / mở phần / trang kết đặt trên "sân khấu" quỹ đạo quay chậm (`plate` với `o.stage` →
       `.vbox.stage` + `stageRings`, hình trôi nhẹ `data-loop="float"`); trang chuyển đoạn không số, không hình (trang dẫn video) có hình lõi quỹ đạo +
-      biểu tượng của trang (`.sec.has-core` dùng lại `coreArt`); trang kết nhận hình chủ đạo (`planArt` — `HERO_LAYOUTS` có `closing`, bố cục
+      biểu tượng của trang (`.sec.has-core` dùng lại `coreArt`); trang kết có hình chủ đạo (bài cũ; bố cục
       `.cl-hero` chữ trái hình phải) hoặc quỹ đạo mờ sau chữ, tiêu đề kết cũng tô cụm nhấn. Mốc thời gian lặp ở đầu tiêu đề bước timeline
       ("2015 – 2019 · …" khi nhãn mốc đã là "2015–2019") → `tidyNumbers.stepMarks` đưa về nhãn mốc.
   14. **Khoảng chừa logo phía trên — chỉ chừa vừa đủ** (engine `logoRoom` / `logoNeed` / `logoPush`, chạy trong `fitSlide` ở mọi chế độ, không cần AI,
@@ -363,7 +365,7 @@ Slide sản phẩm (PDF) thường dán nhiều ảnh chụp giao diện; trư�
       thuộc tính lạ bị bỏ; `url()` chỉ `#id` có định nghĩa; ≤ 90 nét, ≤ 30 KB) → `renderVectorArt` dựng PNG nền trong suốt bằng librsvg (sharp), cắt
       sát hình + lề 9%, vuông 768px → lưu như ảnh thường (`frame: 'art'`, tên `ai-hinh-vector-…`). KHÔNG có bước tách nền → cạnh luôn sắc. Lượt đầu
       suy luận mức thấp (`thinkingLevel: 'low'`, ~11 s/hình — nhanh hơn vẽ ảnh); mã hỏng / hình rỗng → thử lại 1 lần (suy luận mặc định + nhắc lỗi);
-      vẫn hỏng → null (bộ hình của trang bị bỏ, thẻ giữ biểu tượng). Hình chủ đạo bìa / mở phần / kết (lớn) vẫn là ảnh 3D tách nền (`cutoutArt`).
+      vẫn hỏng → null (bộ hình của trang bị bỏ, thẻ giữ biểu tượng). Từ 2026-11-30 đây là đường vẽ hình DUY NHẤT (ảnh 3D tách nền cho bìa / mở phần / kết đã bỏ).
       Không lưu SVG làm asset (máy chủ không phục vụ SVG) — chỉ lưu ảnh đã dựng.
       Hàng đợi riêng `vectorQueue` (`AI_VECTOR_CONCURRENCY`, mặc định 6) — lượt gọi model chữ, không chiếm chỗ hàng đợi vẽ ảnh.
   16. **Kéo góc đổi cỡ ảnh / video theo tỷ lệ** (trình soạn thảo, engine):

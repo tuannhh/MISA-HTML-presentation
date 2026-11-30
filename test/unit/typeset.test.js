@@ -213,7 +213,7 @@ test('thị giác bìa → kết: sân khấu quỹ đạo sau hình 3D chủ đ
   assert.doesNotMatch(html[5], /cl-hero/);
 });
 
-test('planArt: trang kết nhận hình chủ đạo, xếp ngay sau bìa cùng trang mở đầu phần', () => {
+test('planArt: bìa / trang ý chính / trang kết không nhận hình cỡ trang (ảnh 3D tách nền đã bỏ)', () => {
   const { spec } = normalizeSpec({
     title: 'Thử',
     slides: [
@@ -223,7 +223,7 @@ test('planArt: trang kết nhận hình chủ đạo, xếp ngay sau bìa cùng 
     ],
   });
   const arts = [{ slide: 'a shield', items: [] }, { slide: 'a lock', items: [] }, { slide: 'a handshake', items: [] }];
-  assert.deepEqual(planArt(spec, arts, 2).map((x) => x.slide), [0, 2]);
+  assert.deepEqual(planArt(spec, arts, 9), []);
 });
 
 test('tidyNumbers: mốc thời gian lặp ở đầu tiêu đề bước → về nhãn mốc; không có nhãn trùng mốc thì giữ nguyên', () => {

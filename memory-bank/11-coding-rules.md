@@ -72,7 +72,8 @@
 - HTML nhập vào là dữ liệu không tin cậy: chỉ mở bằng `browserService.withPage` (context riêng + CSP + chặn mạng cấp tiến trình); không thêm đường mở Chromium khác cho nội dung người dùng.
 - Mọi đường lưu video đi qua `ingestVideo` (kiểm tệp hỏng, không để rác); tải video lên đi qua `uploadSlots` (503 `UPLOAD_BUSY`).
 - Số trong ô biểu đồ đi qua `parseCell`/`showCell` (không đoán dấu `.`/`,` như `parseNum`); đổi bố cục không được làm mất mục (`layoutBlockReason`).
-- Hình 3D của chỉ đạo thiết kế luôn qua `cutoutArt` và mang `frame:'art'`; chỉ ảnh có `frame:'art'` mới được bỏ tấm nền trắng (`.plate.art`,
+- Hình minh hoạ của chỉ đạo thiết kế chỉ vẽ bằng **vector** (`drawVector` → `renderVectorArt`), **không** vẽ ảnh 3D rồi tách nền (bỏ 2026-11-30 —
+  hình xấu, viền lem; không thêm lại khi chưa có yêu cầu), luôn mang `frame:'art'`; chỉ ảnh có `frame:'art'` mới được bỏ tấm nền trắng (`.plate.art`,
   `has-art`) — logo/ảnh người dùng giữ nền trắng. Thay ảnh trong editor không mang `frame:'art'` sang ảnh mới (`useImageDrop`).
 - Số thứ tự/nhãn trang trí không nằm trong tiêu đề mục: dùng `items[i].label` (nhãn nhỏ) hoặc để bố cục tự vẽ số; trường mới của mục phải thêm đủ
   `cleanItem` + `limits` + `layers.MOVE_PATH_RE` + `editPaths.ITEM_MAX` + `outlineService.textSlots`. Vòng tự soát chỉ được đổi kiểu trong `altVariants`
@@ -80,7 +81,7 @@
 - Hình bên câu chốt cỡ lớn dùng lại `slide.image` (không thêm đường tham chiếu tài sản mới) — điều kiện hiện thống nhất ở `blocks.calloutArt`, mọi nơi
   (render, editor, planArt) gọi hàm này. Kiểu khối `callout.style` 'box' là mặc định không lưu; `sub`/`highlight` chỉ đi kèm band/quote, `highlight`
   phải nằm nguyên văn trong `text`. Trường tạm của AI (`focus`, `takeaway`) bị xoá trong `applyEmphasis`, không bao giờ vào spec.
-- Hình 3D bị bỏ/thay ở bước soát hoặc bước đo phải dọn khỏi kho qua `pruneArt`. Bước đo/soát chạy trên đúng theme của bài (bản mẫu: đặt theme vào
+- Hình minh hoạ bị bỏ/thay ở bước soát hoặc bước đo phải dọn khỏi kho qua `pruneArt`. Bước đo/soát chạy trên đúng theme của bài (bản mẫu: đặt theme vào
   `outline.design` trước khi dựng, không sửa spec sau).
 - Cụm nghĩa (`wrap` của trang / câu chốt / mục) KHÔNG phải nội dung: chỉ hợp lệ khi ghép bằng 1 dấu cách ra đúng nguyên văn chữ thuần 1 dòng
   (`rich.validPhrases`) — `normalizeSpec` bỏ khi không khớp, renderer bỏ qua; không thêm vào `textSlots`/`editPaths`. Kết quả model ở bước dàn chữ
