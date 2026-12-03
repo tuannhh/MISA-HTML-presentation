@@ -816,3 +816,26 @@ kéo góc theo tỷ lệ, tương tự với ảnh / video chèn thêm.
   - `planArt` chỉ còn hình cạnh câu chốt + bộ hình từng mục (đều vector); `drawArt` chỉ đi `drawVector`, hình cỡ trang / `AI_ART_VECTOR` tắt → null.
   - Xoá `ART_STYLE`, `artPrompt`, `cutoutArt` (artDirection.js) và test của chúng; `designReview` đổi chữ "hình 3D" → "hình minh hoạ".
 - Bài đã dựng trước đó giữ nguyên ảnh đang có. Test cập nhật: art-direction, emphasis, vector-art, design-review, typeset (419/419).
+
+## 2026-12-03 — Xuất PowerPoint (.pptx) có chuyển động; khảo sát Xưởng slide
+- **Vì sao**: chủ dự án thấy Xưởng slide (`D:\MISA-project\xuong-slide`, dựng slide thuần bằng Claude) xuất được .pptx "khi trình chiếu vẫn có chuyển
+  động gần giống html" và yêu cầu bổ sung cho MISA Presentation. Quyết định cũ "không xuất PowerPoint vì mất chuyển động" (`05` §14) được đảo lại.
+- **Làm gì**: `pptxCapture.js` (tách ảnh nền / ảnh khối / chữ trong Chromium), `pptxWriter.js` (ghi OOXML bằng jszip: ô chữ sửa được, `p:timing`,
+  `p:transition`, Notes, video, phông nhúng), `pptxFonts.js` + `src/assets/pptx-fonts/` (45 tệp, 4,7 MB, sinh bằng `scripts/build-pptx-fonts.py`),
+  `browserService.capturePptx`, `presentationService.exportPptx`, route `GET /:id/export.pptx` + định dạng `pptx` trong `POST /:id/exports`,
+  `exportStore` nhận đuôi pptx; giao diện thêm mục "Tải PowerPoint (.pptx)" ở danh sách / soạn thảo / xem (desktop + mobile). Chi tiết: `05` §32.
+- **Chọn hướng "chụp + ô chữ"** thay vì vẽ lại bằng shape PowerPoint: giữ nguyên hình thức mọi bố cục hiện có và sau này, không phải viết lại bộ dựng
+  thứ hai; chữ vẫn sửa được; không ngắt dòng lại nên không rớt dòng / tràn khung.
+- **Lỗi gặp khi kiểm bằng PowerPoint thật** (bẫy ghi ở `09`): phông cài sẵn che phông nhúng → tên họ riêng "Deck …"; `kern` không có tác dụng → bù bề
+  rộng vào `spc`; số đều cột / opsz lệch → que đo thứ hai tắt các tính năng đó; bóng đổ bị cắt vuông; chụp 37 trang mất 141 giây → 37 giây; chữ
+  huy hiệu "VS" lệch lên (que đo trong flex); chữ màu chuyển mất đoạn mờ; góc đen ảnh bìa video.
+- **Kiểm chứng**: `npm test` 434/434 (mới `pptx-export.test.js` 15 test); tích hợp Chromium thật EXPORT-01/02/04, 05, **EXPORT-06** (tải .pptx: 5 trang,
+  phông nhúng, `wrap="none"`, timing, transition từ trang 2, tải 2 bước, người được chia sẻ tải được, người ngoài 404); `vite build` đạt. Mở bằng
+  PowerPoint 365 → `SaveAs` PDF → so từng trang với bản HTML: bài 37 trang (bản sao `c9dee269…`) lệch 0,02–2,7 % điểm ảnh (chủ yếu khử răng cưa), đường
+  gốc chữ lệch ≈ 0; thêm bài tông tối 4:3 (Prompt + Quicksand) và tông linen (Tinos + Google Sans); video mp4 nhúng được PowerPoint nhận (3 giây,
+  bấm phát / dừng); YouTube có vùng bấm mở liên kết.
+- **Giới hạn**: `05` §32 "Giới hạn đã biết". Chưa kiểm trên PowerPoint Mac, Keynote, Google Slides (không có máy / tài khoản thử trong đợt này).
+- **Khảo sát Xưởng slide** (chỉ đọc, không sửa repo đó): phần đáng mang sang — bố cục còn thiếu (statement, gauge, waffle, heatmap, hub & spoke, kiến trúc
+  phân tầng, bản đồ định vị, chat, khung điện thoại / laptop, bảng giá, đội ngũ, khối mã), theme gói sẵn phông + thẻ + nền + chuyển động, luật nội dung
+  (trần tổng số dòng, "số liệu phải có so sánh + ý nghĩa", một ý mỗi trang, 12 khung thể loại). Chưa làm — chờ chủ dự án chọn phạm vi; thêm Claude làm
+  bộ sinh nội dung là quyết định chi phí / khoá API của chủ dự án.

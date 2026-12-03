@@ -15,7 +15,7 @@ import { get, post, downloadExport } from '@/lib/api.js'
 import { formatDateTime, ratioCss } from '@/lib/format.js'
 import { useDeckFrame } from '@/composables/useDeckFrame.js'
 import { useDeckUrl } from '@/composables/useDeckUrl.js'
-import { deckAccess, deckNav, SHARE_ROLE_LABEL } from '@/lib/deckActions.js'
+import { deckAccess, deckNav, SHARE_ROLE_LABEL, EXPORT_WAIT } from '@/lib/deckActions.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -35,6 +35,7 @@ const src = computed(() => (deck.value?.status === 'ready' ? `/api/presentations
 const canEdit = computed(() => !!deck.value && deckAccess(deck.value) !== 'viewer')
 const exportMenu = [
   { key: 'html', label: 'HTML một tệp (có chuyển động)', icon: 'file-export' },
+  { key: 'pptx', label: 'PowerPoint .pptx (có chuyển động, sửa được chữ)', icon: 'file-export' },
   { key: 'pdf', label: 'PDF (không chuyển động)', icon: 'download' },
 ]
 
@@ -56,7 +57,10 @@ async function act(kind) {
       const copy = (await post(`/api/presentations/${id}/duplicate`)).data
       toast.success('Đã nhân bản về bài của bạn')
       router.push(deckPath(copy, 'edit'))
-    } else await downloadExport(id, kind)
+    } else {
+      if (kind === 'pptx') toast.info(EXPORT_WAIT.pptx)
+      await downloadExport(id, kind)
+    }
   } catch (err) {
     toast.error(err.message)
   } finally {
@@ -100,7 +104,7 @@ function fullscreen() {
         <MButton variant="outline" @click="fullscreen"><template #icon><MIcon name="external-link" :size="16" /></template>Toàn màn hình</MButton>
         <MDropdownMenu :items="exportMenu" @select="act">
           <template #activator>
-            <MButton variant="outline" :loading="busy === 'html' || busy === 'pdf'" aria-haspopup="menu"><template #icon><MIcon name="download" :size="16" /></template>Tải xuống<MIcon name="chevron-down" :size="16" /></MButton>
+            <MButton variant="outline" :loading="busy === 'html' || busy === 'pdf' || busy === 'pptx'" aria-haspopup="menu"><template #icon><MIcon name="download" :size="16" /></template>Tải xuống<MIcon name="chevron-down" :size="16" /></MButton>
           </template>
         </MDropdownMenu>
         <MButton v-if="canEdit" variant="primary" @click="router.push(deckPath(deck, 'edit'))"><template #icon><MIcon name="pencil" :size="16" /></template>Chỉnh sửa</MButton>

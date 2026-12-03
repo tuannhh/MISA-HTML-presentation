@@ -83,6 +83,8 @@ npm run dev                      # Vite http://localhost:5173 (proxy /api, /deck
 - Poppler (`pdftoppm` render trang PDF để cắt sơ đồ/ảnh giao diện; `pdftotext` đối chiếu liên kết/liên hệ trong PDF):
   Windows `winget install --id oschwartz10612.Poppler --exact` (bản zip portable, thêm `…\WinGet\Packages\oschwartz10612.Poppler_…\poppler-<ver>\Library\bin` vào PATH người dùng — mở shell mới mới nhận);
   macOS `brew install poppler`; Debian/Ubuntu `apt-get install poppler-utils`. Kiểm: `pdftoppm -v`.
+- Phông nhúng PowerPoint nằm trong mã nguồn (`src/assets/pptx-fonts/`, vào image qua `COPY src ./src`) — không cần cài gì thêm trên máy chủ; thiếu thư
+  mục → log `pptx_fonts_missing`, tệp .pptx vẫn xuất nhưng dùng phông máy người xem.
 - LibreOffice (`soffice`, render PPTX/DOCX/ODP/ODT) — tuỳ chọn; thiếu → log `soffice_missing`, chỉ PDF được nhận diện hình.
 - ffmpeg (đọc thông số/ảnh bìa + nén video tải lên) — tuỳ chọn; thiếu → log `ffmpeg_unavailable`, video giữ nguyên tệp gốc, không đọc được kích thước.
   macOS `brew install ffmpeg`; Debian/Ubuntu `apt-get install ffmpeg`; Windows `winget install Gyan.FFmpeg`.

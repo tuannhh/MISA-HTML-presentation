@@ -3,7 +3,7 @@
 Đọc [`memory-bank/README.md`](memory-bank/README.md) trước; **bắt buộc** đọc [`memory-bank/11-coding-rules.md`](memory-bank/11-coding-rules.md) trước khi sửa code.
 
 ## Tóm tắt
-- AI (Gemini) tạo bài trình bày HTML có chuyển động từ tệp/link/văn bản; sửa → lưu → render lại; xuất HTML/PDF. Đa tenant (mỗi user là 1 tenant), chia sẻ private/public.
+- AI (Gemini) tạo bài trình bày HTML có chuyển động từ tệp/link/văn bản; sửa → lưu → render lại; xuất HTML/PDF/PowerPoint (.pptx có chuyển động). Đa tenant (mỗi user là 1 tenant), chia sẻ private/public.
 - Backend Node 24 + Express 5 + MySQL 8.4 (`src/`), renderer dùng chung `shared/deck/`, giao diện Vue 3 + MDS 2.0 (`frontend/src/`, có `desktop/` và `mobile/` riêng cho mọi route).
 
 ## Lệnh

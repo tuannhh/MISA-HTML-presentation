@@ -103,7 +103,10 @@ Guard bổ sung: `mustChangePassword=true` → mọi route (trừ `allowMustChan
 - **Hoàn tác / Làm lại** (`05` §24): `useEditor` trả `undo`, `redo`, `canUndo`, `canRedo` (lịch sử `lib/editHistory.js`, gộp thay đổi 400 ms qua
   `watch(draft, deep)`); phím Ctrl/⌘+Z, Ctrl/⌘+Shift+Z, Ctrl+Y ở `window` (bỏ qua ô nhập chữ + hộp thoại) và từ khung qua `deck:history` →
   `useLiveDeck({ onHistory })`. Nút ↶ ↷: desktop sau ô tên bài (tooltip có phím tắt, `HISTORY_SHORTCUTS` đổi ⌘ trên Mac), mobile đầu thanh đáy.
-- **Tải PDF/HTML**: chỉ qua `downloadExport(id, format)` (`lib/api.js`) — POST dựng → `<a download>` tới link GET thường (`05` §23). Không tải
+- **Tải PowerPoint** (2026-12-03): mục `export-pptx` trong `EXPORTS` (`lib/deckActions.js`, danh sách bài desktop + mobile), menu Tải của `EditorPage` /
+  `ViewerPage` (desktop + mobile), `useEditor.exportPptx`. Lời chờ lấy từ `EXPORT_WAIT[kind]` (`deckActions.js`) — thêm định dạng mới thì thêm vào
+  `EXPORTS` + `EXPORT_WAIT`, `useDecks` tự nhận (`export-<kind>`). Icon dùng `file-export` (bộ icon chưa có biểu tượng trình chiếu).
+- **Tải PDF/HTML/PowerPoint**: chỉ qua `downloadExport(id, format)` (`lib/api.js`) — POST dựng → `<a download>` tới link GET thường (`05` §23). Không tải
   bằng `fetch` → blob (IDM chặn → tệp 0 KB). Đã bỏ hàm `download()` cũ.
 - Engine thêm `body.embed` khi chạy trong iframe → ẩn HUD của engine; ứng dụng tự vẽ nút Prev/Next.
 

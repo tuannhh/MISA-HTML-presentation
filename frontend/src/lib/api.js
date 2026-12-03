@@ -94,7 +94,7 @@ export async function uploadForm(path, form, { onProgress, retryCsrf = true } = 
 }
 
 /**
- * Tải bản xuất (format 'pdf' | 'html') của bài: server dựng xong trả link tải (JSON → lỗi tiếng Việt như mọi API,
+ * Tải bản xuất (format 'pdf' | 'html' | 'pptx') của bài: server dựng xong trả link tải (JSON → lỗi tiếng Việt như mọi API,
  * nút giữ trạng thái chờ trong lúc dựng) → giao TRÌNH DUYỆT tải link bằng GET thường (Content-Disposition: attachment).
  * Có trình quản lý tải (IDM…) thì nó nhận tải; không có thì trình duyệt lưu theo thiết lập (hỏi nơi lưu / thư mục mặc định).
  * KHÔNG tải fetch → blob: IDM chặn phản hồi fetch rồi tự tải lại → trình duyệt lưu blob rỗng (tệp 0 KB, 2 lần tải).

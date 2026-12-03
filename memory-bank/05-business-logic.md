@@ -417,7 +417,8 @@ Slide sản phẩm (PDF) thường dán nhiều ảnh chụp giao diện; trư�
 
 ## 14. Trình chiếu từng ý, phóng to khi bấm, hiệu ứng 3D (2026-10-06)
 
-Chỉ xuất **HTML + PDF** (không PowerPoint — PPTX không giữ được chuyển động/3D).
+Xuất **HTML + PDF + PowerPoint**. (Trước 2026-12-03 không xuất PowerPoint vì PPTX không giữ được chuyển động; nay có bản .pptx giữ hiệu ứng vào + chuyển trang —
+`§32`. Nền động, vòng lặp, 3D và phóng to kiểu "máy quay" vẫn chỉ có ở bản HTML.)
 
 ### Bấm ảnh xem toàn màn hình (2026-11)
 - Trình chiếu: ảnh (`figure.media:not(.vid)`, `.pola`, `.fe-image` — bộ chọn `LBX` trong `engine.js`) không còn phóng kiểu "máy quay" mà mở lớp phủ
@@ -676,7 +677,7 @@ Yêu cầu chủ dự án: máy có Internet Download Manager, bấm tải PDF t
   hẹn giờ dọn tạm 15 phút; khởi động xoá `export-*` sót (`purgeLeftovers`, **chỉ `server.js` gọi** — script phụ dùng chung container
   không được xoá tệp server đang phục vụ; sổ mã ở RAM — 1 instance, `07`). Sai người / sai bài / hết hạn / mã sai dạng → cùng 404
   `EXPORT_EXPIRED` ("Liên kết tải đã hết hạn — vui lòng bấm tải lại").
-- `GET /:id/export.html|pdf` giữ nguyên (API, smoke, đo tải dùng).
+- `GET /:id/export.html|pdf` giữ nguyên (API, smoke, đo tải dùng). Từ 2026-12-03 thêm định dạng `pptx` vào cùng luồng 2 bước (§32).
 
 ## 24. Hoàn tác / Làm lại trong trình soạn thảo (2026-10-14)
 
@@ -941,3 +942,55 @@ Sơ đồ + chú giải dùng chung khung `.dg` (lưới: hình vuông `containe
 ### Phông
 - Thêm Quicksand, Dosis, Prompt, "Times New Roman (Tinos)" (Google Fonts không có Times New Roman — Tinos cùng số đo ký tự). **Mặc định bài mới: Google Sans**
   (bài đã lưu phông giữ nguyên). Bóng đổ thẻ không còn bị cắt (`.body` `overflow: clip` + lề cắt).
+
+## 32. Xuất PowerPoint (.pptx) có chuyển động (2026-12-03)
+
+Yêu cầu chủ dự án: Xưởng slide (`D:\MISA-project\xuong-slide`) xuất được .pptx "khi trình chiếu vẫn có chuyển động gần giống html" → bổ sung cho
+MISA Presentation. Menu **"Tải PowerPoint (.pptx)"** ở danh sách bài, trình soạn thảo, trang xem — desktop + mobile, mọi vai trò đọc được bài (người chỉ
+xem cũng tải được, như HTML / PDF).
+
+### Cách dựng (không vẽ lại bài bằng hình PowerPoint)
+Vẽ lại từng bố cục bằng shape PowerPoint sẽ lệch bản HTML (gradient, kính mờ, bóng đổ, biểu đồ SVG…) và phải viết lại mỗi khi thêm bố cục → **chụp**:
+1. `presentationService.exportPptx` dựng HTML như bản trình chiếu (`mode: 'present'`, phông nhúng, ảnh inline) rồi `browser.capturePptx`.
+2. `pptxCapture` (trong Chromium, từng trang): tách **3 lớp**
+   - **Ảnh nền** JPEG: mọi thứ đứng yên, chữ đã ẩn (`.xt`), khối có hiệu ứng đã ẩn (`html.xbg`).
+   - **Ảnh từng khối có hiệu ứng** (`[data-a]`, ý bấm-mới-hiện `[data-u]`): PNG nền trong suốt, không gồm khối con có hiệu ứng riêng, cắt sát
+     vùng có điểm ảnh (`trimAlpha`, chừa lề 200 px cho bóng đổ).
+   - **Chữ**: từng dòng đúng như trình duyệt đã ngắt (vị trí, đường gốc, phông, cỡ, độ đậm, màu / màu chuyển, giãn chữ, gạch chân, căn lề).
+3. `pptxWriter.buildPptx` (hàm thuần, jszip): mỗi trang = ảnh nền + ảnh khối + **ô chữ PowerPoint sửa được** + `p:timing` + `p:transition` + Notes.
+   Khung 2560×1440 px (16:9) → 13,333 × 7,5 inch; 1 px khung = 4762,5 EMU = 0,375 pt. 4:3 cùng chiều cao 7,5 inch.
+
+### Chữ không ngắt dòng lại, không tràn
+- Ô chữ `wrap="none"`, mỗi dòng trình duyệt = 1 đoạn nối bằng `<a:br/>` → PowerPoint không tự ngắt → không rớt dòng vô nghĩa, không tràn khung
+  (đúng yêu cầu thường trực về ngắt dòng / tràn chữ). Giãn dòng dạng chính xác (pt), đường gốc theo `lineModel` (thông số phông trong `fonts.json`).
+- **Phông nhúng** (`src/assets/pptx-fonts/`, EOT 2.2 không nén `.fntdata`), tên họ riêng **"Deck <Tên>"** (`resolveFont`: 400 / 700 là Regular / Bold
+  của họ, độ đậm lẻ là họ riêng "Deck Inter ExtraBold"…). Máy mở tệp không cần cài phông.
+- **Bù bề rộng chữ**: PowerPoint không áp kerning GPOS, chữ ghép, số đều cột (tnum), cỡ quang học (opsz) → cùng phông vẫn rộng khác trình duyệt. Mỗi
+  đoạn chữ được đo 2 lần trong trang (như bài hiển thị / như PowerPoint sẽ vẽ), chênh lệch chia đều thành `spc` (giãn chữ) của đoạn; `kern="0"`.
+
+### Chuyển động
+- Hiệu ứng vào `data-a` → hiệu ứng PowerPoint gần nhất (`EFFECTS`: up → Float Up, left / right → Fly In, pop → Pop, zoom → Zoom, fade → Fade,
+  draw / bar → Wipe trái, grow → Wipe lên, ring → Wheel…), giữ thứ tự + độ trễ tương đối của bản HTML: khối đầu `afterEffect`, các khối sau
+  `withEffect` + delay. Chữ của một khối vào cùng khối (kiểu dành cho chữ `TEXT_KIND`, trễ 120 ms).
+- Trang **"hiện từng ý"** (`build` step / dim / tour, phần tử `step`) → mỗi ý 1 lần bấm (`clickEffect`). `dim` không làm mờ ý trước, `tour` không phóng to.
+- Chuyển trang (`TRANSITIONS`) → transition PowerPoint (fade, push, zoom, flip → `p14:flip` có phương án lùi fade, curtain → split…); trang 1 không có.
+- **Không chuyển được** (đứng yên trong .pptx): nền động, vòng lặp, 3D, đếm số (hiện số cuối), phóng to khi bấm, bút chiếu.
+
+### Video, ghi chú
+- Video **mp4 tải lên** (asset `video/mp4` đang dùng trong bài, tổng ≤ `EXPORT_VIDEO_MB`): nhúng vào tệp (bấm để phát / tạm dừng, ảnh bìa PNG giữ góc bo);
+  tệp trùng nội dung chỉ lưu 1 lần (sha1). webm hoặc vượt trần → chỉ còn ảnh bìa.
+- YouTube / Vimeo: ảnh bìa + vùng bấm trong suốt mở liên kết bằng trình duyệt (PowerPoint không nhúng được khung phát đáng tin cậy).
+- `slide.notes` → Notes của trang (có ít nhất 1 trang có ghi chú thì mọi trang đều có trang ghi chú — PowerPoint yêu cầu đồng bộ).
+
+### Quyền, tải, tài nguyên
+- `GET /:id/export.pptx` và `POST /:id/exports {format:'pptx'}` (§23): quyền *đọc*, bài phải `ready`, chung hàng đợi trình duyệt nền + rate-limit
+  `exportPdf`, audit `presentation.export_pptx`, log `pptx_exported` (số trang, chữ, khối, phông, dung lượng).
+- Tốc độ ≈ 1 giây / trang (bài 37 trang: 37 giây, 7,7 MB, 700 ô chữ, 173 khối, 5 phông). Giao diện báo "Đang dựng PowerPoint — bài dài có thể mất
+  khoảng một phút…" (`EXPORT_WAIT`).
+
+### Giới hạn đã biết (báo người dùng khi hỏi)
+- Phần mềm không đọc phông nhúng (Keynote, Google Slides, PowerPoint trên web / di động, LibreOffice) hiển thị phông thay thế — chữ vẫn không tràn (ô
+  không ngắt dòng) nhưng bề rộng lệch. Đúng nhất: PowerPoint máy tính (Windows / Mac).
+- Sửa chữ dài hơn trong PowerPoint: dòng không tự xuống (ngắt dòng cứng) — người dùng tự ngắt.
+- Số đều cột hiển thị bằng chữ số tỉ lệ (tổng bề rộng đã bù, khoảng cách từng số lệch nhẹ).
+- Nền / hình dạng nằm trong ảnh → không đổi màu thẻ hay hình trong PowerPoint; chỉ chữ sửa được.

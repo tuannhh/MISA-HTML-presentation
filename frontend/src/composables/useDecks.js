@@ -1,5 +1,5 @@
 // Danh sách bài trình bày (của tôi / được chia sẻ với tôi / công khai) + thao tác nhanh — dùng chung desktop/mobile.
-import { deckTarget } from '@/lib/deckActions.js';
+import { deckTarget, EXPORT_WAIT } from '@/lib/deckActions.js';
 import { deckPath } from '@/lib/deckPath.js';
 import { ref, reactive, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
@@ -111,9 +111,11 @@ export function useDecks(scope, { folder: initialFolder = 'root' } = {}) {
         toast.success('Đã tạo bản sao riêng tư');
         return router.push(deckPath(copy, 'edit'));
       }
-      if (key === 'export-html' || key === 'export-pdf') {
-        toast.info(key === 'export-pdf' ? 'Đang dựng PDF, vui lòng chờ…' : 'Đang đóng gói HTML…');
-        await exportFile(d, key === 'export-pdf' ? 'pdf' : 'html');
+      if (key.startsWith('export-')) {
+        const kind = key.slice(7);
+        if (!EXPORT_WAIT[kind]) return;
+        toast.info(EXPORT_WAIT[kind]);
+        await exportFile(d, kind);
       }
     } catch (err) {
       toast.error(err.message);

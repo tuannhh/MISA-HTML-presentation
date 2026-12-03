@@ -61,6 +61,13 @@
 
 21. **Phông**: thêm phông = `DECK_FONTS` (tệp woff2 trong `shared/deck/fonts/<id>/` + LICENSE OFL, tập con latin/latin-ext/vietnamese) — không dùng CDN.
     Phông thay thế (Times New Roman → Tinos) ghi rõ trong `label`/`note` và có `fallback` riêng. `DEFAULT_FONT` chỉ áp cho bài mới.
+22. **Xuất PowerPoint** (`05` §32, bẫy `09`): `pptxWriter` là hàm thuần (không HTTP / DB / đọc tệp — phông đưa vào qua tham số); hàm `*InPage` của
+    `pptxCapture` chạy trong trang → tự chứa, không tham chiếu biến ngoài. Thêm hiệu ứng vào (`data-a`) / kiểu chuyển trang mới → thêm ánh xạ vào
+    `EFFECTS` / `TRANSITIONS` của `pptxWriter` (thiếu thì rơi về fade). Thêm / đổi phông của bài (`DECK_FONTS`) → chạy lại
+    `python scripts/build-pptx-fonts.py` và commit `src/assets/pptx-fonts/`; trục biến thiên cố định trong script (`pin`) phải khớp `FONT_PIN`.
+    Tên phông nhúng luôn có tiền tố `Deck `; ô chữ luôn `wrap="none"` + ngắt dòng theo trình duyệt (không để PowerPoint tự ngắt). Sửa bộ xuất →
+    mở tệp bằng PowerPoint thật (`SaveAs` PDF) so với bản HTML, không chỉ dựa vào test cấu trúc XML. Định dạng xuất mới → `EXPORTERS`
+    (routes) + `TYPES` / `FILE_RE` (`exportStore`) + `EXPORTS` / `EXPORT_WAIT` (giao diện).
 
 ## Quy trình
 

@@ -315,6 +315,7 @@ export function useEditor(id, { onOutline } = {}) {
   /* ---- khác ---- */
   const exportHtml = () => downloadExport(id, 'html');
   const exportPdf = () => downloadExport(id, 'pdf');
+  const exportPptx = () => downloadExport(id, 'pptx');
   const remove = () => del(`/api/presentations/${id}`);
   const duplicate = async () => (await post(`/api/presentations/${id}/duplicate`)).data;
 
@@ -341,7 +342,7 @@ export function useEditor(id, { onOutline } = {}) {
   return {
     deck, draft, slide, selected, loading, saving, loadError, saveError, dirty, previewUrl, previewKey, assets, media, videoLibrary,
     load, save, discard, applyDeck, updateMeta, addSlide, copySlide, removeSlide, moveSlide, changeLayout, setBuildAll, setDecorAll,
-    uploadImage, assetUrl, exportHtml, exportPdf, remove, duplicate, undo, redo, canUndo, canRedo,
+    uploadImage, assetUrl, exportHtml, exportPdf, exportPptx, remove, duplicate, undo, redo, canUndo, canRedo,
   };
 }
 

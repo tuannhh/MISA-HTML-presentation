@@ -11,7 +11,7 @@ Tính năng chính:
 - **Thiết kế**: tông màu Tự động / 14 mẫu theo nền sáng-tối / tự nhập 2 màu; 10 nền động chủ đề công nghệ; 5 phông đóng gói sẵn (Inter, Montserrat, Barlow, Roboto, Google Sans); logo (vị trí, kích thước, tách nền). Video trong slide: khung 16:9, bấm → tự phát toàn màn hình.
 - 4 tỷ lệ khung: **16:9, 4:3, 2:1, 3:1** (3:1 cho màn LED/sân khấu).
 - **Trình soạn thảo**: sửa chữ, đổi/tải ảnh, đổi bố cục, thêm/xoá/sắp xếp/nhân bản trang, đổi giao diện & chân trang → bấm **Lưu** → server chuẩn hoá và render lại, khung xem trước tải lại.
-- **Xuất**: HTML một tệp (giữ chuyển động, ảnh + phông + video tải lên nhúng base64, mở offline được) và PDF (không chuyển động, mỗi trang 1 slide đúng tỷ lệ).
+- **Xuất**: HTML một tệp (giữ chuyển động, ảnh + phông + video tải lên nhúng base64, mở offline được), PDF (không chuyển động, mỗi trang 1 slide đúng tỷ lệ) và **PowerPoint .pptx** (từ 2026-12-03: chữ sửa được, phông nhúng, hiệu ứng vào + chuyển trang gần giống bản HTML — `05` §32).
 - **Đa tenant**: mỗi người dùng là 1 tenant độc lập; bài **Riêng tư** chỉ chủ sở hữu thấy (kể cả admin không xem được). Bài **Công khai**: mọi người dùng của hệ thống xem/trình chiếu/tải/nhân bản được, nhưng không sửa được.
 - Đăng nhập: **không có đăng ký** — chỉ admin cấp tài khoản (mật khẩu tạm, bắt buộc đổi ở lần đăng nhập đầu). Bản MISA sẽ dùng đăng nhập bảo mật của MISA do DevOps cài.
 - Giao diện theo **MISA Design System 2.0**, có composition **desktop** và **mobile mini-app** riêng cho mọi route.

@@ -15,7 +15,10 @@ Node 24 + Express 5  ──► MySQL 8.4 (users, presentations, assets, sessions
    │   ├─ youtubeService : link YouTube → id + ảnh bìa 16:9 + tiêu đề (oEmbed, safeFetch)
    │   ├─ cutoutService  : tách nền logo (theo màu / U²-Net-p qua onnxruntime-node trong worker thread)
    │   ├─ renderService  : spec → HTML (shared/deck: render.js + theme.css + palette.js + backgrounds.js + engine.js + fonts)
-   │   ├─ browserService : Chromium (puppeteer-core) → ảnh bìa webp, PDF
+   │   ├─ browserService : Chromium (puppeteer-core) → ảnh bìa webp, PDF, thu dữ liệu từng trang cho PowerPoint (`capturePptx`)
+   │   ├─ pptxCapture    : chạy trong trang Chromium — tách mỗi trang thành ảnh nền + ảnh từng khối có hiệu ứng + chữ (vị trí từng dòng, phông, màu)
+   │   ├─ pptxWriter     : hàm thuần ghi .pptx (jszip): ô chữ sửa được, hiệu ứng vào, chuyển trang, ghi chú, video, phông nhúng
+   │   ├─ pptxFonts      : đọc sổ phông nhúng `src/assets/pptx-fonts/` (fonts.json + .fntdata)
    │   ├─ visualService  : render trang tư liệu (PDF: pdftoppm; PPTX/DOCX/ODP/ODT: LibreOffice → PDF) → Gemini nhận diện SƠ ĐỒ + ẢNH GIAO DIỆN → cắt, gọt viền, bỏ trùng
    │   └─ storageService : tệp private trên đĩa/volume (trừu tượng hoá để chuyển S3/MinIO sau)
    ▼
@@ -40,6 +43,7 @@ Một tiến trình Node duy nhất phục vụ cả API lẫn SPA tĩnh (`dist/
 | sharp | 0.35 | Chuẩn hoá ảnh | → WebP, tối đa 1920px, giới hạn 60MP |
 | qrcode | 1.5 | Mã QR trang Liên hệ/Ưu đãi | Chỉ dùng lõi tính ma trận (`qrcode/lib/core/qrcode.js`), tự vẽ SVG ở `shared/deck/qr.js` — chạy cả server lẫn trình duyệt |
 | puppeteer-core | 25.12 | Điều khiển Chromium | Chặn mọi request trừ `data:`/`about:blank` |
+| Phông nhúng PowerPoint (`src/assets/pptx-fonts/`, 45 tệp `.fntdata` ≈ 4,7 MB + `fonts.json`) | sinh từ woff2 của bài | Nhúng vào .pptx để máy mở tệp không cần cài phông | Sinh ở **máy dev** bằng `python scripts/build-pptx-fonts.py` (fontTools + brotli) mỗi khi thêm / đổi phông của bài; commit kết quả. Máy chủ không cần Python |
 | poppler-utils (`pdftoppm`) | Debian bookworm | Render trang PDF thành ảnh để cắt sơ đồ / ảnh giao diện | Công cụ hệ thống (apt), gọi bằng `execFile`, không qua shell; thiếu → bỏ qua bước cắt ảnh |
 | LibreOffice headless (`soffice`, gói `libreoffice-impress-nogui` + `libreoffice-writer-nogui`) | 7.4 (bookworm) | Chuyển PPTX/DOCX/ODP/ODT → PDF để nhận diện sơ đồ / ảnh giao diện như PDF | Chạy tuần tự (1 tiến trình), hồ sơ riêng mỗi lần, tệp đã gỡ liên kết ngoài + macro, proxy giả; thiếu → chỉ nhận diện trên PDF. Kèm phông Carlito/Caladea/Liberation (thay Calibri/Cambria/Arial) để bố cục trang đúng. Image tăng ~2 GB |
 | onnxruntime-node | 1.30 | Chạy mô hình U²-Net-p tách nền logo | Chỉ CPU; Dockerfile xoá binary nền tảng khác (~290 MB → ~30 MB); **phải** `ORT_DISABLE_TELEMETRY=1` |

@@ -1,0 +1,119 @@
+{
+  "inter": {
+    "name": "Deck Inter",
+    "weights": [
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "asc": 0.9688,
+    "desc": 0.2412,
+    "gap": 0.0
+  },
+  "montserrat": {
+    "name": "Deck Montserrat",
+    "weights": [
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "asc": 0.968,
+    "desc": 0.251,
+    "gap": 0.0
+  },
+  "barlow": {
+    "name": "Deck Barlow",
+    "weights": [
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "asc": 1.0,
+    "desc": 0.2,
+    "gap": 0.0
+  },
+  "roboto": {
+    "name": "Deck Roboto",
+    "weights": [
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "asc": 0.9277,
+    "desc": 0.2441,
+    "gap": 0.0
+  },
+  "google-sans": {
+    "name": "Deck Google Sans",
+    "weights": [
+      400,
+      500,
+      600,
+      700
+    ],
+    "asc": 0.966,
+    "desc": 0.286,
+    "gap": 0.0
+  },
+  "quicksand": {
+    "name": "Deck Quicksand",
+    "weights": [
+      400,
+      500,
+      600,
+      700
+    ],
+    "asc": 1.0,
+    "desc": 0.25,
+    "gap": 0.0
+  },
+  "dosis": {
+    "name": "Deck Dosis",
+    "weights": [
+      400,
+      500,
+      600,
+      700,
+      800
+    ],
+    "asc": 1.027,
+    "desc": 0.237,
+    "gap": 0.0
+  },
+  "prompt": {
+    "name": "Deck Prompt",
+    "weights": [
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "asc": 1.09,
+    "desc": 0.422,
+    "gap": 0.0
+  },
+  "tinos": {
+    "name": "Deck Tinos",
+    "weights": [
+      400,
+      700
+    ],
+    "asc": 0.8911,
+    "desc": 0.2163,
+    "gap": 0.0425
+  }
+}

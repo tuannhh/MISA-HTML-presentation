@@ -13,6 +13,7 @@ import { createUploadSlots } from '../lib/uploadSlots.js';
 
 // Tên file tải về: bỏ ký tự cấm, kèm filename* UTF-8 để giữ tiếng Việt.
 const fileBase = (title) => String(title || 'bai-trinh-bay').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'bai-trinh-bay';
+const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 function disposition(title, ext) {
   const base = fileBase(title);
   const ascii = base.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\x20-\x7e]/g, '_');
@@ -240,15 +241,23 @@ export function presentationRoutes({ service, templates, sharing, publications, 
     res.send(Buffer.from(pdf));
   });
 
+  r.get('/:id/export.pptx', auth, id, limits.exportPdf, async (req, res) => {
+    const { pptx, title } = await service.exportPptx(req.user, req.params.id, req.ip);
+    res.set({ 'Content-Type': PPTX_MIME, 'Content-Disposition': disposition(title, 'pptx'), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    res.send(pptx);
+  });
+
   // Tải 2 bước cho giao diện (memory-bank 05 §23): POST dựng + cấp link (JSON → lỗi hiện tiếng Việt, giữ trạng thái chờ)
   // → trình duyệt tải link bằng GET thường. Không tải fetch→blob: IDM chặn phản hồi fetch rồi tự tải lại → trình duyệt lưu tệp 0 KB.
-  // GET /export.html|pdf ở trên giữ nguyên cho API/kịch bản cũ.
-  const pdfLimit = (req, res, next) => (req.body?.format === 'pdf' ? limits.exportPdf(req, res, next) : next());
+  // GET /export.html|pdf|pptx ở trên giữ nguyên cho API/kịch bản cũ.
+  const EXPORTERS = { pdf: 'exportPdf', html: 'exportHtml', pptx: 'exportPptx' };
+  // Dựng .pptx cũng chiếm trình duyệt nền như PDF (lâu hơn: chụp từng khối) → chung giới hạn tần suất với PDF.
+  const pdfLimit = (req, res, next) => (req.body?.format === 'pdf' || req.body?.format === 'pptx' ? limits.exportPdf(req, res, next) : next());
   r.post('/:id/exports', auth, id, pdfLimit, async (req, res) => {
     const format = req.body?.format;
-    if (format !== 'pdf' && format !== 'html') throw badRequest('Định dạng tải về chỉ nhận pdf hoặc html', 'INVALID_FORMAT');
-    const out = format === 'pdf' ? await service.exportPdf(req.user, req.params.id, req.ip) : await service.exportHtml(req.user, req.params.id, req.ip);
-    const { token, bytes, expiresAt } = await exportFiles.put({ userId: req.user.id, presentationId: req.params.id, data: format === 'pdf' ? out.pdf : out.html, title: out.title, ext: format });
+    if (!Object.hasOwn(EXPORTERS, format)) throw badRequest('Định dạng tải về chỉ nhận pdf, html hoặc pptx', 'INVALID_FORMAT');
+    const out = await service[EXPORTERS[format]](req.user, req.params.id, req.ip);
+    const { token, bytes, expiresAt } = await exportFiles.put({ userId: req.user.id, presentationId: req.params.id, data: out[format], title: out.title, ext: format });
     ok(res, { url: `/api/presentations/${req.params.id}/exports/${token}`, name: `${fileBase(out.title)}.${format}`, bytes, expiresAt: new Date(expiresAt).toISOString() }, null, 201);
   });
 

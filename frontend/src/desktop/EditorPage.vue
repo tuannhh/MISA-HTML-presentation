@@ -40,7 +40,7 @@ import { imageColors } from '@/lib/design.js'
 import { LAYOUT_LABEL, LAYOUT_ICON, SPEC_LIMITS } from '@/lib/slideModel.js'
 import { plainText } from '@shared/deck/rich.js'
 import { RATIO_OPTIONS, ratioCss } from '@/lib/format.js'
-import { deckAccess, deckNav, NAV_ROUTE } from '@/lib/deckActions.js'
+import { deckAccess, deckNav, NAV_ROUTE, EXPORT_WAIT } from '@/lib/deckActions.js'
 import { HISTORY_SHORTCUTS } from '@/lib/editHistory.js'
 
 const route = useRoute()
@@ -93,6 +93,7 @@ const moreMenu = computed(() => [
 ])
 const exportMenu = [
   { key: 'html', label: 'HTML một tệp (có chuyển động)', icon: 'file-export' },
+  { key: 'pptx', label: 'PowerPoint .pptx (có chuyển động, sửa được chữ)', icon: 'file-export' },
   { key: 'pdf', label: 'PDF (không chuyển động)', icon: 'download' },
 ]
 
@@ -152,7 +153,8 @@ async function onExport(kind) {
   if (dirty.value) toast.info('Tệp xuất theo bản đã lưu — các thay đổi chưa lưu sẽ không có trong tệp.')
   exporting.value = kind
   try {
-    await (kind === 'pdf' ? ed.exportPdf() : ed.exportHtml())
+    if (kind === 'pptx') toast.info(EXPORT_WAIT.pptx)
+    await (kind === 'pdf' ? ed.exportPdf() : kind === 'pptx' ? ed.exportPptx() : ed.exportHtml())
   } catch (err) {
     toast.error(err.message)
   } finally {

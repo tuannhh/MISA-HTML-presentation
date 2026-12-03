@@ -1,10 +1,11 @@
-// Luồng chính qua HTTP (roadmap B) — chia sẻ theo người, phiên bản/handoff/khôi phục, mẫu thiết kế, media, xuất HTML/PDF,
+// Luồng chính qua HTTP (roadmap B) — chia sẻ theo người, phiên bản/handoff/khôi phục, mẫu thiết kế, media, xuất HTML/PDF/PowerPoint,
 // xuất bản ra domain công khai, admin. Mã kịch bản theo catalogue docs/audits/2026-10-12-codex/03-ma-tran-test-case.csv.
 // PDF dùng Chromium thật (máy dev: Chrome/Edge cài sẵn; Docker: /usr/bin/chromium).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import sharp from 'sharp';
+import JSZip from 'jszip';
 import { loadConfig } from '../../src/config/index.js';
 import { useHttpApp, PUBLISH_BASE } from './helpers/httpApp.mjs';
 
@@ -242,6 +243,48 @@ test('EXPORT-05: tải 2 bước (POST dựng → GET link) — 1 tệp đúng, 
   assert.equal(html.headers.get('content-security-policy'), 'sandbox');
   assert.match(html.headers.get('content-disposition'), /^attachment;/);
   assert.match(await html.text(), /<title>Giới thiệu nền tảng MISA AMIS<\/title>/);
+});
+
+test('EXPORT-06: PowerPoint (.pptx) — Chromium thật đo + chụp từng trang → tệp đủ trang, có ô chữ sửa được, hiệu ứng, phông nhúng; tải 2 bước; người xem xuất được', { timeout: 180000 }, async () => {
+  const app = getApp();
+  const u = await app.newUser('pptx');
+  const viewer = await app.newUser('pptxview');
+  const other = await app.newUser('pptxother');
+  const d = await app.readyDeck(u);
+  const res = await u.req('GET', P(d.id, '/export.pptx'), undefined, { raw: true });
+  assert.equal(res.status, 200, await res.clone().text().catch(() => ''));
+  assert.equal(res.headers.get('content-type'), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+  assert.match(res.headers.get('content-disposition'), /^attachment; filename=".+\.pptx"; filename\*=UTF-8''/);
+  const zip = await JSZip.loadAsync(Buffer.from(await res.arrayBuffer()));
+  const names = Object.keys(zip.files);
+  assert.equal(names.filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).length, 5, 'mỗi trang bài = 1 trang PowerPoint');
+  assert.ok(names.some((n) => /^ppt\/fonts\/.+\.fntdata$/.test(n)), 'phông của bài nhúng trong tệp');
+  const pres = await zip.file('ppt/presentation.xml').async('string');
+  assert.match(pres, /<p:embeddedFontLst>/);
+  const slides = await Promise.all([1, 2, 3, 4, 5].map((n) => zip.file(`ppt/slides/slide${n}.xml`).async('string')));
+  const all = slides.join('');
+  assert.ok(all.includes('Kết quả nổi bật'), 'chữ của bài là chữ thật (sửa được), không phải ảnh');
+  assert.ok(!all.includes('wrap="square"') && all.includes('wrap="none"'), 'ô chữ không tự xuống dòng lại');
+  assert.ok(slides.every((s) => /name="Nền"/.test(s)), 'trang nào cũng có nền');
+  assert.ok(slides.filter((s) => s.includes('<p:timing>')).length >= 4, 'các trang có hiệu ứng vào');
+  assert.ok(slides.slice(1).every((s) => s.includes('<p:transition')), 'từ trang 2 có chuyển trang');
+  assert.ok(!/undefined|NaN/.test(all));
+  assert.ok(!/\/api\/|sig=/.test(all), 'không trỏ API nội bộ / URL ký');
+
+  // Tải 2 bước như giao diện.
+  let r = await u.post(P(d.id, '/exports'), { format: 'pptx' });
+  assert.equal(r.status, 201, JSON.stringify(r.json));
+  assert.ok(r.json.data.name.endsWith('.pptx') && r.json.data.bytes > 20000);
+  const dl = await u.req('GET', r.json.data.url, undefined, { raw: true });
+  assert.equal(dl.status, 200);
+  assert.equal(dl.headers.get('content-type'), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+  assert.equal(Buffer.from(await dl.arrayBuffer()).subarray(0, 2).toString(), 'PK');
+
+  // Quyền: người được mời xem xuất được; người ngoài không thấy bài.
+  r = await u.post(P(d.id, '/shares'), { email: viewer.email, role: 'viewer' });
+  assert.ok(r.status === 200 || r.status === 201, JSON.stringify(r.json));
+  assert.equal((await viewer.post(P(d.id, '/exports'), { format: 'pptx' })).status, 201, 'người xem xuất được như HTML/PDF');
+  assert.equal((await other.post(P(d.id, '/exports'), { format: 'pptx' })).status, 404);
 });
 
 test('Xuất bản (P) qua HTTP: chủ bài xuất bản → domain công khai phục vụ theo Host, noindex; người khác không xuất bản được; admin gỡ được', { timeout: 60000 }, async () => {

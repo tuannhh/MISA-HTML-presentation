@@ -5,8 +5,16 @@ export const deckAccess = (d) => d.access || (d.isOwner ? 'owner' : 'viewer');
 
 const EXPORTS = [
   { key: 'export-html', label: 'Tải HTML (có chuyển động)', icon: 'file-export' },
+  { key: 'export-pptx', label: 'Tải PowerPoint (.pptx)', icon: 'file-export' },
   { key: 'export-pdf', label: 'Tải PDF', icon: 'download' },
 ];
+
+// Lời báo trong lúc máy chủ dựng tệp (PowerPoint lâu nhất: chụp từng khối của từng trang).
+export const EXPORT_WAIT = {
+  html: 'Đang đóng gói HTML…',
+  pdf: 'Đang dựng PDF, vui lòng chờ…',
+  pptx: 'Đang dựng PowerPoint — bài dài có thể mất khoảng một phút…',
+};
 
 // Thao tác trên 1 bài theo quyền: chủ bài có đủ thao tác (kể cả chia sẻ, xoá); người được mời sửa thêm "Chỉnh sửa";
 // người chỉ xem: trình chiếu, nhân bản, tải xuống.

@@ -1,4 +1,4 @@
-// Bản xuất (PDF/HTML) chờ tải. Dựng xong → ghi ra thư mục tạm, cấp mã tải ngẫu nhiên gắn với người + bài, sống TTL ngắn.
+// Bản xuất (PDF/HTML/PowerPoint) chờ tải. Dựng xong → ghi ra thư mục tạm, cấp mã tải ngẫu nhiên gắn với người + bài, sống TTL ngắn.
 // Giao diện tải bằng GET thường (Content-Disposition: attachment) thay vì fetch → blob: trình quản lý tải (IDM…) chặn phản hồi
 // fetch rồi tự tải lại → trình duyệt lưu blob rỗng 0 KB. Tải GET thường thì IDM (nếu có) nhận tải, không thì trình duyệt tự lưu
 // — chỉ 1 tệp. IDM tải lại cùng URL (kèm cookie, chia nhiều luồng Range) → phải phục vụ lại được nhiều lần trong TTL mà không dựng lại.
@@ -9,8 +9,8 @@ import { randomBytes } from 'node:crypto';
 import { logger } from '../lib/logger.js';
 
 export const EXPORT_TOKEN_RE = /^[A-Za-z0-9_-]{32}$/;
-const FILE_RE = /^export-[A-Za-z0-9_-]{32}\.(pdf|html)$/;
-const TYPES = { pdf: 'application/pdf', html: 'text/html; charset=utf-8' };
+const FILE_RE = /^export-[A-Za-z0-9_-]{32}\.(pdf|html|pptx)$/;
+const TYPES = { pdf: 'application/pdf', html: 'text/html; charset=utf-8', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
 
 /**
  * @param {{ dir: string, ttlMs?: number, maxPerUser?: number, maxEntries?: number, now?: () => number }} o

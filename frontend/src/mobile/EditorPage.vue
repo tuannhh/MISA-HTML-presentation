@@ -41,7 +41,7 @@ import { imageColors } from '@/lib/design.js'
 import { LAYOUT_LABEL, SPEC_LIMITS } from '@/lib/slideModel.js'
 import { plainText } from '@shared/deck/rich.js'
 import { ratioCss } from '@/lib/format.js'
-import { deckAccess, deckNav, NAV_ROUTE } from '@/lib/deckActions.js'
+import { deckAccess, deckNav, NAV_ROUTE, EXPORT_WAIT } from '@/lib/deckActions.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -92,6 +92,7 @@ const moreItems = computed(() => [
   { key: 'versions', label: 'Phiên bản & handoff', icon: 'history' },
   ...(isOwner.value ? [{ key: 'share', label: 'Chia sẻ', icon: 'user-plus' }] : []),
   { key: 'html', label: 'Tải HTML (có chuyển động)', icon: 'file-export' },
+  { key: 'pptx', label: 'Tải PowerPoint (.pptx)', icon: 'file-export' },
   { key: 'pdf', label: 'Tải PDF', icon: 'download' },
   { key: 'duplicate', label: isOwner.value ? 'Nhân bản bài' : 'Nhân bản về bài của tôi', icon: 'copy' },
   ...(isOwner.value ? [{ key: 'd', divider: true }, { key: 'remove', label: 'Xóa bài', icon: 'trash', danger: true }] : []),
@@ -167,7 +168,8 @@ async function onMore(key) {
       router.push(deckPath(copy, 'edit'))
     } else {
       if (dirty.value) toast.info('Tệp xuất theo bản đã lưu.')
-      await (key === 'pdf' ? ed.exportPdf() : ed.exportHtml())
+      if (key === 'pptx') toast.info(EXPORT_WAIT.pptx)
+      await (key === 'pdf' ? ed.exportPdf() : key === 'pptx' ? ed.exportPptx() : ed.exportHtml())
     }
   } catch (err) {
     toast.error(err.message)

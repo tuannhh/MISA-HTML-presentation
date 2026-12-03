@@ -159,7 +159,7 @@ Store của express-session (`MySqlSessionStore`): `session_id` PK, `expires` (m
 
 ### Bảng: `audit_logs`
 
-`actor_id`, `action` (vd. `auth.login`, `presentation.visibility`, `presentation.export_pdf`, `admin.user_create`), `target_type`, `target_id`, `result`, `ip`, `meta` JSON. Không bao giờ ghi mật khẩu/token. Ghi lỗi chỉ cảnh báo, không làm hỏng request.
+`actor_id`, `action` (vd. `auth.login`, `presentation.visibility`, `presentation.export_pdf`, `presentation.export_pptx`, `admin.user_create`), `target_type`, `target_id`, `result`, `ip`, `meta` JSON. Không bao giờ ghi mật khẩu/token. Ghi lỗi chỉ cảnh báo, không làm hỏng request.
 
 ### Bảng: `schema_changelog`
 

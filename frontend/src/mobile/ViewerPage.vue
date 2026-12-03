@@ -14,7 +14,7 @@ import { get, post, downloadExport } from '@/lib/api.js'
 import { ratioCss } from '@/lib/format.js'
 import { useDeckFrame } from '@/composables/useDeckFrame.js'
 import { useDeckUrl } from '@/composables/useDeckUrl.js'
-import { deckAccess, deckNav, NAV_ROUTE } from '@/lib/deckActions.js'
+import { deckAccess, deckNav, NAV_ROUTE, EXPORT_WAIT } from '@/lib/deckActions.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -33,6 +33,7 @@ const src = computed(() => (deck.value?.status === 'ready' ? `/api/presentations
 const canEdit = computed(() => !!deck.value && deckAccess(deck.value) !== 'viewer')
 const items = computed(() => [
   { key: 'html', label: 'Tải HTML (có chuyển động)', icon: 'file-export' },
+  { key: 'pptx', label: 'Tải PowerPoint (.pptx)', icon: 'file-export' },
   { key: 'pdf', label: 'Tải PDF', icon: 'download' },
   ...(deck.value?.isOwner ? [] : [{ key: 'duplicate', label: 'Nhân bản về bài của tôi', icon: 'copy' }]),
 ])
@@ -58,7 +59,10 @@ async function act(kind) {
       const copy = (await post(`/api/presentations/${id}/duplicate`)).data
       toast.success('Đã nhân bản về bài của bạn')
       router.push(deckPath(copy, 'edit'))
-    } else await downloadExport(id, kind)
+    } else {
+      if (kind === 'pptx') toast.info(EXPORT_WAIT.pptx)
+      await downloadExport(id, kind)
+    }
   } catch (err) {
     toast.error(err.message)
   } finally {

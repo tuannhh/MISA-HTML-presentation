@@ -41,6 +41,8 @@ import { sanitizeSvg, renderVectorArt } from './vectorArt.js';
 import { resolveYouTube, parseYouTubeId } from './youtubeService.js';
 import { resolveVimeo, parseVimeo } from './vimeoService.js';
 import { renderDeck, deckSize } from './renderService.js';
+import { buildPptx } from './pptxWriter.js';
+import { createPptxFonts } from './pptxFonts.js';
 import { assetKey, presentationPrefix } from './storageService.js';
 import sharp from 'sharp';
 
@@ -130,7 +132,7 @@ export function importViewport(ratio) {
 // Không có ffmpeg / test đơn vị: bỏ qua đọc thông số + nén video (giữ tệp gốc như trước).
 const NO_VIDEO_TOOLS = Object.freeze({ inspect: async () => ({ info: null, poster: null }), enqueue() {}, resume: async () => 0, stats: () => ({ active: 0, pending: 0 }) });
 
-export function createPresentationService({ config, repos, storage, gemini, browser, signer, audit, stock, templates, folders, videos = NO_VIDEO_TOOLS }) {
+export function createPresentationService({ config, repos, storage, gemini, browser, signer, audit, stock, templates, folders, videos = NO_VIDEO_TOOLS, pptxFonts = createPptxFonts() }) {
   const { presentations, assets, versions } = repos;
   const genQueue = new Semaphore(config.limits.generationConcurrency);
   // Vị trí chờ + thời gian đo được của job AI — giao diện hiện "đã nhận / đang chờ / đang xử lý" (roadmap B).
@@ -1470,6 +1472,52 @@ export function createPresentationService({ config, repos, storage, gemini, brow
     return { pdf, title: row.title };
   }
 
+  // Xuất PowerPoint (.pptx) có chuyển động gần giống bản HTML: dựng bài như bản trình chiếu, trình duyệt nền đo chữ + chụp nền và từng khối
+  // có hiệu ứng (pptxCapture), rồi ghi tệp: nền ảnh + khối ảnh trong suốt + ô chữ sửa được + hiệu ứng vào / chuyển trang + ghi chú (pptxWriter).
+  // Video mp4 tải lên (trong trần exportVideoMb) nhúng vào tệp; YouTube / Vimeo thành vùng bấm mở liên kết; định dạng khác chỉ còn ảnh bìa.
+  async function exportPptx(user, id, ip) {
+    const row = await readable(user, id);
+    if (row.status !== 'ready') throw conflict('Bài trình bày chưa sẵn sàng', 'NOT_READY');
+    if (typeof browser.capturePptx !== 'function') throw unavailable('Máy chủ chưa bật trình duyệt nền nên chưa xuất được PowerPoint', 'PPTX_UNAVAILABLE');
+    if (browser.pending >= MAX_EXPORT_PENDING) throw unavailable('Hệ thống đang xuất nhiều bài, vui lòng thử lại sau ít phút', 'QUEUE_FULL');
+    const used = collectAssetIds(row.spec);
+    const cap = config.limits.exportVideoMb * 1048576;
+    const clips = new Map(); // mã nhúng → asset video sẽ nằm trong tệp
+    let bytes = 0;
+    for (const a of await assets.listMediaForPresentation(id)) {
+      if (a.kind !== 'video' || a.mime !== 'video/mp4' || !used.has(a.id) || bytes + Number(a.bytes) > cap) continue;
+      bytes += Number(a.bytes);
+      clips.set(`pptx-${a.id}`, a);
+    }
+    const html = renderDeck(row.spec, {
+      ratio: row.ratio,
+      mode: 'present',
+      embedFont: true,
+      ...(await resolvers(id, { inline: true, spec: row.spec })),
+      // Chỉ đánh dấu khung video nào sẽ nhúng (dữ liệu video không đưa vào HTML — lấy thẳng từ kho khi ghi tệp).
+      videoEmbed: (aid) => (clips.has(`pptx-${aid}`) ? `pptx-${aid}` : null),
+      embeds: [],
+    });
+    const size = deckSize(row.ratio);
+    const shot = await browser.capturePptx(html, { ...size, videos: Object.fromEntries([...clips.keys()].map((k) => [k, k])) });
+    const files = new Map();
+    const slides = [];
+    for (const [k, s] of shot.slides.entries()) {
+      const vids = [];
+      for (const v of s.videos) {
+        const a = clips.get(v.asset);
+        if (!a) continue;
+        if (!files.has(a.id)) files.set(a.id, await storage.get(a.storage_key));
+        vids.push({ ...v, data: files.get(a.id) });
+      }
+      slides.push({ ...s, videos: vids, notes: row.spec.slides?.[k]?.notes || '' });
+    }
+    const { buffer, stats } = await buildPptx({ ...size, title: row.title, slides }, pptxFonts);
+    logger.info('pptx_exported', { presentationId: id, bytes: buffer.length, ...stats });
+    await audit.record({ actorId: user.id, action: 'presentation.export_pptx', targetType: 'presentation', targetId: id, ip });
+    return { pptx: buffer, title: row.title };
+  }
+
   /* ---------------- thumbnail (nền, gộp nhiều lần lưu liên tiếp) ---------------- */
   function scheduleThumbnail(tenantId, id, delayMs = 4000) {
     clearTimeout(thumbTimers.get(id));
@@ -1511,6 +1559,6 @@ export function createPresentationService({ config, repos, storage, gemini, brow
     create, list, get, update, remove, duplicate, saveOutline, build, idByCode, owned, editable, restoreSnapshot, previewVersion,
     addAsset, addLogo, addBrand, cutoutLogo, addVideo, addYouTube, addVideoLink, videoStatus, resumeVideoJobs, readAsset,
     generateImage, searchImages, importStockImage, editImage,
-    preview, exportHtml, exportPdf, renderForPublish, makeThumbnail, recoverStale, queueStats: () => ({ active: genQueue.active, pending: genQueue.pending, reserved: genQueue.reserved, ...jobs.stats(), thumbnailsPending: thumbQueue.pending, renderPending: browser.pending ?? 0, videoOptimize: videos.stats() }),
+    preview, exportHtml, exportPdf, exportPptx, renderForPublish, makeThumbnail, recoverStale, queueStats: () => ({ active: genQueue.active, pending: genQueue.pending, reserved: genQueue.reserved, ...jobs.stats(), thumbnailsPending: thumbQueue.pending, renderPending: browser.pending ?? 0, videoOptimize: videos.stats() }),
   };
 }

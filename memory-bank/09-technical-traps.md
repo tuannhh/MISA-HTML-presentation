@@ -442,3 +442,24 @@ Khi chép MDS mới đè lên: áp lại các vá này (tìm chú thích `[MISA 
 - `npm run audit:layout` coi mọi `svg` là "biểu tượng" và báo chữ đè → bỏ qua `.chart` và `.cy-ring` (nhãn số liệu được đặt chủ ý trên vùng vẽ).
 - Puppeteer headless trên macOS: `click({clickCount: 3})` / Meta+A **không** chọn hết chữ trong `<input>` → gõ tiếp bị chèn vào giữa; trong script kiểm dùng
   `el.select()` trước khi gõ.
+
+## Xuất PowerPoint (2026-12-03)
+- **Phông cài sẵn che phông nhúng**: PowerPoint gặp tên họ trùng phông đã cài trên máy (một bản "Inter" khác) là dùng bản đã cài, bỏ bản nhúng → chữ
+  rộng hơn, mất dấu tiếng Việt ("THẾ" → "THÊ"). Phông nhúng phải mang tên riêng `Deck <Tên>` (`PREFIX` trong `scripts/build-pptx-fonts.py`).
+- **.fntdata là EOT 2.2 không nén**, không phải TTF đổi đuôi; phông biến thiên phải cố định từng độ đậm trước; 3 bảng mã woff2 phải gộp thành 1 phông.
+- **PowerPoint không áp kerning GPOS** (`kern="100"` không có tác dụng với phông nhúng), không chữ ghép, không tnum, không opsz → không sửa bằng phông
+  được; phải đo bề rộng trong trình duyệt rồi bù vào `spc` (PowerPoint tôn trọng `spc`, sai số ±0,03 pt). `FONT_PIN` (`pptxCapture.js`) phải khớp `pin`
+  trong script sinh phông — lệch là bù sai.
+- Giãn dòng chính xác bị PowerPoint **làm tròn về điểm nguyên**; đường gốc tính theo `lineModel` (ascent / descent / lineGap của phông), không theo CSS.
+- **Kiểm bằng `SaveAs` PDF** (COM, định dạng 32) rồi đọc bằng pymupdf — `Slide.Export` PNG không vẽ phông nhúng (ra Arial), chỉ đúng cho ảnh. Máy có
+  "phông đám mây" Office tự tải phông trùng tên → che lỗi; đặt tên riêng thì hết.
+- Cambria / Georgia xuất hiện trong PDF là do chữ Cyrillic giống Latin hoặc ký tự phông bài không có — trình duyệt cũng thay phông ở đó, không phải lỗi.
+- **Tốc độ chụp**: không ẩn hẳn các trang khác (`.slide:not(.on){display:none!important}`) thì mỗi ảnh chụp Chrome vẽ lại cả bài (37 trang: 139 → 37 giây).
+  `optimizeForSpeed` cho PNG khối; nén lại bằng sharp mức 7.
+- **Bóng đổ bị cắt vuông**: ngưỡng alpha khi cắt sát phải thấp (> 2) và lề chụp đủ rộng (200 px) — bóng thẻ nhoè 80 px có alpha rất nhỏ ở rìa.
+- Que đo đường gốc chèn vào phần tử `display:flex|grid` thành một ô riêng → chữ bị đo lệch lên; phải bọc nút chữ trong `<span>` tạm khi đo.
+- Chữ màu chuyển có điểm dừng trong suốt: giữ điểm đó (lấy màu điểm gần nhất, alpha 0), bỏ đi thì mất hiệu ứng mờ dần.
+- Ảnh bìa video phải là PNG có alpha (JPEG nền đen làm 4 góc bo thành góc đen). Nút phát / tạm dừng cần chuỗi tương tác riêng (`interactiveSeq` +
+  `togglePause`), không có thì video chỉ phát khi bấm đúng thanh điều khiển.
+- Có 1 trang có Notes thì **mọi** trang phải có notesSlide, thiếu là PowerPoint báo tệp hỏng cần sửa. Trang 1 không đặt transition.
+- Script PowerShell điều khiển PowerPoint qua COM: tệp `.ps1` chỉ ASCII; đợi lệnh chạy xong hẳn (cắt ống lệnh giữa chừng để lại tiến trình POWERPNT treo).

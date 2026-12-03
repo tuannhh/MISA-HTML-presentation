@@ -13,6 +13,7 @@ import { HttpError } from '../lib/httpError.js';
 import { logger } from '../lib/logger.js';
 import { PAGE_SETUP, PAGE_VISIBLE, PAGE_SETTLE, PAGE_FORCE, PAGE_READ, PAGE_SIG } from './htmlDeckPage.js';
 import { lintInPage } from './deckLint.js';
+import { capturePptxSlides } from './pptxCapture.js';
 
 const CANDIDATES = [
   '/usr/bin/chromium',
@@ -230,6 +231,12 @@ export function createBrowserService({ chromePath, concurrency = 2, noSandbox = 
         const images = await page.evaluate(() => window.__imp.images);
         return { slides: out, images, title: info.title, total: info.total, mode };
       }, { allowBlob: true, timeout, isolated: true });
+    },
+
+    // Thu từng trang để ghi PowerPoint (pptxCapture): ảnh nền + ảnh từng khối có hiệu ứng + chữ đã đo. HTML render ở mode 'present'.
+    // Ảnh cao 1080 điểm (scale 0,75 của khung bài 1440) — đủ nét khi trình chiếu Full HD, tệp không quá nặng.
+    async capturePptx(html, { width, height, videos = {}, scale = 0.75, timeout = 300000 }) {
+      return withPage(html, { width, height, deviceScaleFactor: scale }, (page) => capturePptxSlides(page, { width, height, scale, videos }), { timeout });
     },
 
     // HTML phải render ở mode 'print' (mỗi slide 1 trang).
