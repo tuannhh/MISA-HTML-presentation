@@ -22,7 +22,7 @@ export const GENRES = Object.freeze({
   },
   sales: {
     label: 'Bán hàng / giới thiệu giải pháp',
-    flow: 'cover (giá trị cho khách) → khách đang gặp gì (cards) → cái giá của việc không thay đổi (stats) → giải pháp (image) → tính năng theo lợi ích (cards) → cách hoạt động (process) → kết quả khách hàng khác (quote + stats) → so sánh (comparison) → triển khai (timeline) → bước tiếp theo (bullets checks) → contact / offer → closing',
+    flow: 'cover (giá trị cho khách) → khách đang gặp gì (cards) → cái giá của việc không thay đổi (stats) → giải pháp (image) → tính năng theo lợi ích (cards) → cách hoạt động (process) → kết quả khách hàng khác (quote + stats) → so sánh (comparison) → triển khai (timeline) → bảng giá các gói khi tư liệu có giá (cards pricing) → bước tiếp theo (bullets checks) → contact / offer → closing',
     voice: 'nói về khách trước, sản phẩm sau: "Anh/chị sẽ…" thay vì "Chúng tôi có…"',
     style: 'soft',
   },
@@ -34,7 +34,7 @@ export const GENRES = Object.freeze({
   },
   launch: {
     label: 'Ra mắt sản phẩm / keynote',
-    flow: 'cover kịch tính → bối cảnh (quote / section) → vấn đề (stats hero) → giới thiệu sản phẩm (section) → video / image demo → mỗi điểm khác biệt 1 trang image → thông số (stats) → người dùng thử nói gì (quote) → giá và phiên bản (cards / offer) → ngày ra mắt (timeline) → closing',
+    flow: 'cover kịch tính → bối cảnh (quote / section) → vấn đề (stats hero) → giới thiệu sản phẩm (section) → video / image demo → mỗi điểm khác biệt 1 trang image → thông số (stats) → người dùng thử nói gì (quote) → giá và phiên bản (cards pricing / offer) → ngày ra mắt (timeline) → closing',
     voice: 'ngắn, nhiều khoảng trống, 1 câu mạnh mỗi trang; hình và video nhiều hơn chữ',
     style: 'neon',
   },
@@ -58,7 +58,7 @@ export const GENRES = Object.freeze({
   },
   onboarding: {
     label: 'Hội nhập nhân sự / văn hoá',
-    flow: 'cover chào mừng → câu chuyện công ty (timeline) → sứ mệnh, giá trị (quote + cards) → cơ cấu tổ chức (org) → tuần đầu tiên (timeline vertical) → công cụ, quy trình (process, bullets checks) → quyền lợi (cards) → ai hỗ trợ bạn (contact) → closing',
+    flow: 'cover chào mừng → câu chuyện công ty (timeline) → sứ mệnh, giá trị (quote + cards) → cơ cấu tổ chức (org) → tuần đầu tiên (timeline vertical) → các bộ phận quanh bạn (cards hub) → công cụ, quy trình (process, bullets checks) → quyền lợi (cards) → ai hỗ trợ bạn (contact) → closing',
     voice: 'ấm áp, "chào mừng bạn"; giải thích thuật ngữ nội bộ',
     style: 'soft',
   },
@@ -70,7 +70,7 @@ export const GENRES = Object.freeze({
   },
   tech: {
     label: 'Chia sẻ kỹ thuật',
-    flow: 'cover → "Hôm nay bạn sẽ biết…" (bullets checks) → vấn đề (stats số đo) → kiến trúc cũ / mới (comparison / image sơ đồ) → từng phần (process) → kết quả đo (stats bars) → bài học, cạm bẫy (cards) → lộ trình (timeline) → closing',
+    flow: 'cover → "Hôm nay bạn sẽ biết…" (bullets checks) → vấn đề (stats số đo) → kiến trúc cũ / mới (comparison / image sơ đồ / cards layers) → thành phần quanh lõi (cards hub) → từng phần (process) → kết quả đo (stats bars) → bài học, cạm bẫy (cards) → lộ trình (timeline) → closing',
     voice: 'chính xác, luôn kèm con số đo được',
     style: 'outline',
   },

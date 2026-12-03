@@ -853,3 +853,15 @@ kéo góc theo tỷ lệ, tương tự với ảnh / video chèn thêm.
   thật gửi Agent Platform giả, chốt kiểm viết gọn); `npm run build` đạt. Gọi thật Agent Platform (`gemini-3.8-flash`) với báo cáo mẫu: nhận `report`,
   số liệu kèm "so với cùng kỳ / kế hoạch"; soát 4 trang dày → nhận 3, từ chối 1 (`lost_number`).
 - **Giới hạn**: model vẫn có thể suy ra ngày trên bìa từ kỳ báo cáo (có từ trước, chưa xử lý); thể loại do AI tự nhận, chưa có ô chọn ở trang Tạo bài.
+
+## 2026-12-03 — Đợt 2 lô 1 mang Xưởng slide sang: kiểu thẻ trung tâm + vệ tinh, kiến trúc phân tầng, bảng giá
+- **Vì sao**: theo lộ trình đã duyệt (đợt 2 = bố cục Xưởng slide có mà app chưa có, làm theo lô 3–4). App chưa có cách thể hiện hệ sinh thái quanh một
+  nền tảng, kiến trúc nhiều tầng và bảng giá — AI phải nhét vào lưới thẻ / các bước, mất ý.
+- **Làm gì**: 3 kiểu mới của `cards` (`hub`, `layers`, `pricing`) — `variants.js` (danh mục, điều kiện hợp, `MANUAL_VARIANTS`), `render.js`
+  (`partsHtml`, `priceHtml`), `theme.css` (`.hs-*`, `.ly-*`, `.pr-*`; thẻ then chốt ở phong cách editorial được trả lề trái/phải), nhãn + hình xem
+  trước (`slideModel`, `stylePreviews`), lời nhắc Gemini (dàn ý + `VARIANT_MEANING`), khung thể loại, mẫu trong `layout-audit`. Chi tiết `05` §34.
+- **Kiểm chứng**: `npm test` 455/455 (mới `layouts-batch1.test.js` 9 test); `npm run build` đạt; `audit:layout --only cards` (16:9, 4:3, 2:1 × 3 mức chữ)
+  chỉ còn 2 lỗi venn có từ trước; chụp Chromium 4 phong cách × 3 tỷ lệ; xuất PPTX 3 trang mẫu (47 khối chữ sửa được, 13 nhóm hiệu ứng) mở bằng
+  LibreOffice đúng hình; gọi thật Agent Platform 2 lần (sau khi sửa lời nhắc chọn đúng cả 3 kiểu).
+- **Giới hạn**: vị trí đường nối hub ước lượng nửa cao thẻ ~13% khung (thẻ cao bất thường thì đường dừng hơi sớm / vào mép thẻ); AI có thể đổi chữ
+  huy hiệu ("Lựa chọn tối ưu" thay "Khuyên dùng").

@@ -43,7 +43,14 @@ const base = JSON.parse(readFileSync('test/fixtures/sample-spec.json', 'utf8'));
   const ch1 = { id: 'audit-chart-1', layout: 'chart', kicker: 'Kết quả', title: 'Doanh thu theo phân hệ năm 2026', caption: 'Nguồn: Báo cáo tài chính nội bộ 2026',
     chart: { categories: ['Tài chính – Kế toán', 'Bán hàng', 'Kho vận', 'Nhân sự', 'Mua hàng', 'Hoá đơn điện tử'], series: [{ name: 'Doanh thu', values: [1250, 980.5, 640, 1500, 300, 720] }], unit: 'tỷ đồng' } };
   const ch3 = { id: 'audit-chart-3', layout: 'chart', title: 'Doanh thu theo miền', chart: { categories: ['Quý 1', 'Quý 2', 'Quý 3', 'Quý 4'], series: [{ name: 'Miền Bắc', values: [50, 60, 70, 80] }, { name: 'Miền Trung', values: [20, 25, 30, 40] }, { name: 'Miền Nam', values: [50, 65, 70, 90] }], unit: '%' } };
-  base.slides.push(cards, pct, star, cards3, ch1, ch3);
+  // Lô bố cục 1 (Xưởng slide): trung tâm + vệ tinh (5 mục ngắn), phân tầng (thành phần ngăn ";"), bảng giá (mọi thẻ có giá).
+  const hub = { id: 'audit-cards-hub', layout: 'cards', kicker: 'Hệ sinh thái', title: 'Một nền tảng, mọi nghiệp vụ kết nối', icon: 'layers',
+    items: [['Kế toán', 'Sổ sách, báo cáo thuế tự động'], ['Bán hàng', 'Đơn hàng, công nợ khách hàng'], ['Nhân sự', 'Chấm công, tính lương, hồ sơ'], ['Kho vận', 'Nhập xuất tồn theo thời gian thực'], ['Hoá đơn điện tử', 'Phát hành, ký số, gửi khách']].map(([title, text]) => ({ icon: 'check', title, text })) };
+  const layers = { id: 'audit-cards-layers', layout: 'cards', kicker: 'Kiến trúc', title: 'Bốn tầng của nền tảng', subtitle: 'Tầng trên dựa vào tầng dưới',
+    items: [['Trải nghiệm', 'Web; Ứng dụng di động; Cổng khách hàng'], ['Nghiệp vụ', 'Kế toán; Bán hàng; Nhân sự; Kho vận; Hoá đơn'], ['Tích hợp', 'API mở; Ngân hàng điện tử; Thuế điện tử'], ['Dữ liệu', 'Kho dữ liệu tập trung; Sao lưu hằng ngày; Mã hoá']].map(([title, text]) => ({ icon: 'layers', title, text })) };
+  const pricing = { id: 'audit-cards-pricing', layout: 'cards', kicker: 'Bảng giá', title: 'Chọn gói phù hợp quy mô doanh nghiệp',
+    items: [['Khởi nghiệp', '1.990.000 đ/năm', '1 người dùng; Kế toán cơ bản; Hoá đơn điện tử 300 số'], ['Doanh nghiệp', '5.990.000 đ/năm', '5 người dùng; Đủ phân hệ nghiệp vụ; Ứng dụng di động; Hỗ trợ 24/7'], ['Tập đoàn', 'Liên hệ', 'Không giới hạn người dùng; Hợp nhất báo cáo; Triển khai riêng']].map(([title, value, text], i) => ({ title, value, text, ...(i === 1 ? { badge: 'Khuyên dùng' } : {}) })) };
+  base.slides.push(cards, pct, star, cards3, ch1, ch3, hub, layers, pricing);
 }
 
 // Câu tiếng Việt thật (dấu + từ dài) để kéo dài nội dung — gần với chữ AI/người dùng nhập.
@@ -161,7 +168,7 @@ function inspect() {
     if (e.scrollWidth > e.clientWidth + 2) out.push({ kind: 'label-overflow', text: label(e), box: [r.left, r.top, r.width, r.height] });
   }
   // 6) icon đè chữ (bỏ nét vẽ biểu đồ/vòng chu trình — nhãn số liệu được đặt chủ ý trên vùng vẽ)
-  const icons = [...slide.querySelectorAll('svg, .ib, .ic, .cv-ico')].filter((e) => visible(e) && !e.closest('.sbg, .cv-ghost, .ft, .vplay, .org-wire, .st-ring, .ring, .chart, .cy-ring'));
+  const icons = [...slide.querySelectorAll('svg, .ib, .ic, .cv-ico')].filter((e) => visible(e) && !e.closest('.sbg, .cv-ghost, .ft, .vplay, .org-wire, .st-ring, .ring, .chart, .cy-ring, .hs-l'));
   for (const ic of icons) {
     const a = R(ic);
     if (a.width < 6 || a.height < 6) continue;

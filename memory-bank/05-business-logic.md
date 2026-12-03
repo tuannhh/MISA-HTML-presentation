@@ -1038,3 +1038,26 @@ Chủ dự án duyệt lộ trình mang Xưởng slide sang (`10` 2026-12-03), l
 - Con số so theo chuỗi chữ số đã bỏ dấu phân cách ("1.250" ≡ "1250" ≢ "125"); chữ số dính sau chữ cái ("B2B") không tính là số.
 - Lỗi gọi model → log `outline_tighten_failed`, giữ dàn ý AI (không làm hỏng lượt lập dàn ý). Thêm ~10–15 giây khi có trang dày.
 - Đo thật (Agent Platform, `gemini-3.8-flash`, báo cáo mẫu 8–9 trang): 4 trang dày → viết gọn 3, 1 bị từ chối (`lost_number`); còn 1 trang dày.
+
+## 34. Bố cục mới từ Xưởng slide — lô 1: trung tâm + vệ tinh, kiến trúc phân tầng, bảng giá (2026-12-03)
+
+Đợt 2 của lộ trình (`10` 2026-12-03). Cả 3 là **kiểu mới của bố cục Thẻ** (`cards`) — dùng lại danh sách thẻ (items: icon, title, text, value, badge),
+đổi qua lại với các kiểu thẻ khác không mất nội dung; chụp PPTX dùng chung (không cần mã riêng). Đều nằm trong `MANUAL_VARIANTS`: `artDirect` không bốc
+ngẫu nhiên; **AI (chỉ đạo thiết kế, Gemini Agent Platform) chọn theo nghĩa** qua `VARIANT_MEANING.cards`, hoặc người dùng chọn tay.
+
+| Kiểu | Hợp nội dung (`FITS.cards`) | Hiển thị |
+|---|---|---|
+| `hub` trung tâm + vệ tinh | 3–6 mục (khung < 1,7 → ≤ 4), tên ≤ 32 ký tự, mô tả ≤ 90 (≤ 4 mục) / ≤ 70 ký tự | biểu tượng trang ở tâm `.hs-c`; thẻ đặt đều trên elip (mục đầu ở đỉnh), đường nối nét đứt dừng ở mép thẻ |
+| `layers` phân tầng | 2–5 mục | mỗi mục một tầng (mục đầu = tầng trên), tên tầng trái; mô tả ngăn `;` → các ô thành phần `.ly-part` |
+| `pricing` bảng giá | 2–4 mục, mục nào cũng có `value` (giá) | tên gói, giá lớn (`priceHtml`: số tiền không ngắt giữa số, đơn vị dòng riêng), mô tả ngăn `;` → quyền lợi có dấu tích; gói có badge nổi bật |
+
+- Ký pháp `;` (`partsHtml`): mô tả chỉ 1 phần → 1 đoạn. **Chế độ sửa luôn là 1 ô mô tả sửa được** (người dùng gõ `;` để tách) — không tách ô con
+  khi sửa; giá cũng 1 ô.
+- Người dùng xoá giá của 1 gói / thêm mục vượt ngưỡng → `resolveVariant` lùi về lưới thẻ (không vẽ bảng giá thiếu giá).
+- Lời nhắc: bước dàn ý xếp hệ sinh thái / tầng kiến trúc ("Tên tầng: thành phần 1; thành phần 2") / bảng giá ("Tên gói: giá; quyền lợi…") vào `cards`,
+  tầng kiến trúc không dùng `process`; bước dựng bài: hub "NÊN dùng thay grid" cho trang hệ sinh thái, layers / pricing "CHỈ khi", value = giá,
+  badge "Khuyên dùng" cho gói nguồn ghi khuyên dùng. Khung thể loại: sales / launch gợi ý `cards pricing`, tech gợi ý `cards layers` + `cards hub`,
+  onboarding gợi ý `cards hub`.
+- Đo thật (Agent Platform, `gemini-3.8-flash`, tư liệu mẫu có hệ sinh thái 5 phân hệ, kiến trúc 4 tầng, bảng giá 3 gói): lần đầu AI chọn đúng
+  `pricing`, còn hệ sinh thái → grid, kiến trúc → process stairs (dàn ý xếp vào bố cục bước). Sau khi sửa lời nhắc: cả 3 trang chọn đúng hub / layers /
+  pricing, quyền lợi + thành phần ngăn `;` đúng nguồn.

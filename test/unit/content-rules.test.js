@@ -25,7 +25,8 @@ test('GENRES: khung chỉ nhắc bố cục / kiểu trình bày có thật củ
         if (variants.has(variant)) assert.ok((VARIANTS[layout] || []).includes(variant), `${k}: ${layout} ${variant}`);
       }
     }
-    for (const w of g.flow.match(/\b(chart|team|pricing|statement)\b/g) || []) assert.fail(`${k}: bố cục không có trong dàn ý: ${w}`);
+    // Tên bố cục riêng của Xưởng slide mà dàn ý không có ("pricing" chỉ hợp lệ khi là kiểu của Thẻ: "cards pricing").
+    for (const w of g.flow.match(/(?<!cards )\b(chart|team|pricing|statement)\b/g) || []) assert.fail(`${k}: bố cục không có trong dàn ý: ${w}`);
   }
   assert.ok(genreGuide().includes('report = Báo cáo'));
   assert.equal(genreGuide().includes('other ='), false, 'other không có khung');

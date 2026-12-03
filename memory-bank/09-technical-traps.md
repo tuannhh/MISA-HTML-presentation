@@ -469,6 +469,15 @@ Khi chép MDS mới đè lên: áp lại các vá này (tìm chú thích `[MISA 
 - Kết quả viết gọn của model **không được ghi thẳng**: hay gộp / đổi nhãn đầu dòng (làm vỡ cột so sánh, đổi con số trang số liệu) và bỏ con số mà không
   chuyển xuống ghi chú → luôn qua `checkTightened`.
 - Nhận con số bằng regex: chữ số dính sau chữ cái ("chữ0", "B2B") không phải số liệu — thiếu `(?<![\p{L}\d])` là báo "mất số" sai.
-- Khung thể loại chỉ được nhắc bố cục có trong `AI_LAYOUTS` (dàn ý không có `chart`, `team`, `pricing`, `statement`) — test `content-rules` kiểm; thêm
-  bố cục mới thì mới được đưa vào khung.
+- Khung thể loại chỉ được nhắc bố cục có trong `AI_LAYOUTS` (dàn ý không có `chart`, `team`, `statement`; `pricing` chỉ hợp lệ dạng kiểu thẻ
+  `cards pricing`) — test `content-rules` kiểm; thêm bố cục mới thì mới được đưa vào khung.
 - Bước soát chạy TRƯỚC `verifyOutlineFacts` + `sentenceCaseOutline`: đặt sau thì chữ model viết lại bỏ qua chống bịa liên hệ và chuẩn hoá viết hoa.
+
+## Kiểu thẻ hub / layers / pricing (2026-12-03)
+- Thẻ hub đặt bằng `left/top` % + `translate(-50%,-50%)` trên **thẻ bọc `.hs-p`** (không có `data-a`) — đặt lên thẻ có hiệu ứng thì engine ghi đè transform,
+  thẻ lệch khỏi vị trí.
+- Phong cách thẻ trong suốt (editorial, outline) thì đường nối chạy qua chữ nếu vẽ tới tâm thẻ → đường dừng ở mép thẻ ước lượng (`render.js`).
+  `audit:layout` coi SVG đường nối `.hs-l` là biểu tượng → đã thêm vào danh sách bỏ qua.
+- Giá "1.990.000 đ/năm" trong thẻ hẹp bị ngắt giữa số ("1.990.00 / 0") vì `overflow-wrap: anywhere` → tách số tiền (`nowrap` khi ≤ 12 ký tự) + đơn vị dòng
+  riêng; cỡ giá co theo bề rộng thẻ (`15cqi`, thẻ có `container-type: inline-size`).
+- Tầng `layers` không được giới hạn `max-height` (chữ dài tràn khỏi tầng ở 4:3) — để cao tự nhiên, khung co chữ (`--k`) lo phần còn lại.

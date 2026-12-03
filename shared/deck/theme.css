@@ -1182,6 +1182,61 @@ body.edit [data-mv] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%
 .arw-a { align-self: center; width: calc(76px * var(--k)); height: calc(34px * var(--k)); overflow: visible; }
 .arw-a path { fill: none; stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 
+/* ---------- thẻ: trung tâm + vệ tinh (Xưởng slide "hub & spoke") ----------
+   Mục đặt theo % trên elip quanh tâm (render.js); vị trí + dịch tâm nằm ở thẻ bọc .hs-p vì engine ghi đè transform của phần tử có data-a. */
+.hs { flex: 1; min-height: 0; position: relative; }
+.hs-l { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 0; }
+.hs-l line { stroke: color-mix(in srgb, var(--c) 55%, var(--line-2)); stroke-width: 3; stroke-dasharray: 2 10; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.hs-c {
+  position: absolute; left: 50%; top: 50%; z-index: 1; width: calc(150px * var(--k)); height: calc(150px * var(--k)); margin: calc(-75px * var(--k)) 0 0 calc(-75px * var(--k));
+  border-radius: 50%; display: grid; place-items: center; color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 0 calc(18px * var(--k)) color-mix(in srgb, var(--accent) 12%, transparent), 0 0 0 calc(36px * var(--k)) color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.hs-c .ic { width: 48%; height: 48%; }
+.hs-p { position: absolute; z-index: 2; width: var(--w); transform: translate(-50%, -50%); display: flex; }
+.hs-i { flex: 1; min-width: 0; min-height: 0; flex-direction: row; align-items: center; gap: var(--g2); padding: calc(26px * var(--k)) calc(32px * var(--k)); }
+.hs-i .ib { --ib: calc(84px * var(--k)); border-radius: calc(20px * var(--k)); }
+.hs-t { display: flex; flex-direction: column; gap: calc(6px * var(--k)); min-width: 0; }
+.hs-t h4 { font-size: calc(var(--t-h3) * .86); line-height: 1.2; }
+.hs-t p { font-size: calc(var(--t-md) * .92); line-height: 1.38; }
+.hs-t .tag { margin-top: calc(6px * var(--k)); }
+
+/* ---------- thẻ: kiến trúc phân tầng (mỗi mục một tầng, thành phần là các ô) ---------- */
+.ly { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(18px * var(--k)); justify-content: safe center; }
+.ly-i {
+  flex: 0 1 auto; min-height: calc(150px * var(--k)); display: grid; grid-template-columns: minmax(0, 30%) minmax(0, 1fr); align-items: center;
+  gap: var(--g3); padding: calc(22px * var(--k)) calc(40px * var(--k)); border-left: calc(10px * var(--k)) solid var(--c);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 12%, var(--panel-a)), var(--panel-b));
+}
+.ly-h { display: flex; align-items: center; gap: var(--g2); min-width: 0; }
+.ly-h > div { display: flex; flex-direction: column; gap: calc(6px * var(--k)); min-width: 0; }
+.ly-h .ib { --ib: calc(76px * var(--k)); border-radius: calc(18px * var(--k)); }
+.ly-h h4 { font-size: calc(var(--t-h3) * .9); line-height: 1.18; }
+.ly-h .tag { margin-top: 0; }
+.ly-parts { display: flex; flex-wrap: wrap; gap: calc(14px * var(--k)); min-width: 0; }
+.ly-part {
+  flex: 1 1 auto; min-width: 0; padding: calc(16px * var(--k)) calc(24px * var(--k)); border-radius: calc(14px * var(--k)); text-align: center;
+  font-size: var(--t-sm); font-weight: 600; line-height: 1.3; color: var(--text); overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--c) 9%, var(--bg1)); border: 1.5px solid color-mix(in srgb, var(--c) 32%, transparent);
+}
+.ly-parts-p { font-size: var(--t-md); line-height: 1.42; color: var(--muted); min-width: 0; }
+
+/* ---------- thẻ: bảng giá (mỗi thẻ một gói; gói then chốt nổi bật) ---------- */
+.pr { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--g3); align-content: safe center; align-items: stretch; }
+.pr-i { min-height: 0; padding: calc(44px * var(--k)) calc(44px * var(--k)); gap: calc(14px * var(--k)); border-top: calc(8px * var(--k)) solid var(--c); container-type: inline-size; }
+.pr-i.hot { background: linear-gradient(170deg, color-mix(in srgb, var(--accent) 16%, var(--panel-a)), var(--panel-b)); }
+.pr-i h4 { font-size: calc(var(--t-h3) * .92); }
+/* Cỡ giá co theo bề rộng thẻ (cqi) để số tiền 9–12 ký tự nằm trọn 1 dòng ở 4 gói / khung 4:3. */
+.pr-v { font: 800 min(calc(var(--t-h3) * 1.45), 15cqi)/1.08 var(--f-head, var(--f-sans)); letter-spacing: -.02em; color: var(--c); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.pr-a.nw { white-space: nowrap; }
+/* Đơn vị (đ/năm, /tháng…) luôn ở dòng riêng dưới số tiền — các gói thẳng hàng nhau dù số dài ngắn khác nhau. */
+.pr-u { display: block; margin-top: .3em; font-size: .38em; font-weight: 700; letter-spacing: .01em; color: var(--muted); }
+.pr-f { list-style: none; margin: calc(10px * var(--k)) 0 0; padding: calc(22px * var(--k)) 0 0; border-top: 1.5px solid var(--line); display: flex; flex-direction: column; gap: calc(14px * var(--k)); }
+.pr-fi { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(14px * var(--k)); align-items: start; font-size: var(--t-md); line-height: 1.36; color: var(--soft); }
+.pr-fi-ck { display: grid; place-items: center; width: calc(42px * var(--k)); height: calc(42px * var(--k)); margin-top: 0; border-radius: 50%; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.pr-fi-ck .ic { width: 62%; height: 62%; }
+.pr-f-p { margin-top: calc(6px * var(--k)); }
+
 /* ---------- số liệu: thanh tiến độ ---------- */
 .st-prog { display: flex; flex-direction: column; gap: calc(46px * var(--k)); justify-content: safe center; max-width: 2400px; }
 .st-pg { display: flex; flex-direction: column; gap: calc(18px * var(--k)); min-width: 0; }
@@ -1572,7 +1627,9 @@ body.print .stage-rings { opacity: .7; }
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 78%, #000), var(--accent));
   box-shadow: 0 calc(12px * var(--k)) calc(26px * var(--k)) calc(-10px * var(--k)) color-mix(in srgb, var(--accent) 75%, transparent);
 }
-:is(.cards, .proc, .stairs, .chev):has(.is-focus) { padding-top: calc(36px * var(--k)); }
+:is(.cards, .proc, .stairs, .chev, .pr):has(.is-focus) { padding-top: calc(36px * var(--k)); }
+/* Editorial bỏ lề trái của thẻ (thẻ chỉ có gạch trên) — thẻ then chốt có viền 4 phía thì trả lại lề để chữ không dính viền. */
+[data-style="editorial"] .card.is-focus { padding-left: calc(28px * var(--k)); padding-right: calc(28px * var(--k)); }
 /* Ý chính (không khung): huy hiệu nằm trong dòng, trên tiêu đề. */
 .bi:not(.panel) .fbadge, .chev-i .fbadge { position: static; transform: none; align-self: flex-start; max-width: 100%; }
 .chev-i.is-focus .chev-h { filter: drop-shadow(0 0 calc(14px * var(--k)) color-mix(in srgb, var(--accent) 55%, transparent)); }

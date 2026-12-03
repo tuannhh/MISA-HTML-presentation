@@ -277,11 +277,13 @@ Bố cục (layout) dự kiến — chọn phù hợp nội dung; cách viết p
 - section: mở đầu một phần lớn. points rỗng hoặc 1 dòng.
 - agenda: mục lục 3–8 dòng, mỗi dòng "Tên phần: mô tả ngắn".
 - bullets: 2–6 ý chính, mỗi dòng "Tiêu đề ngắn: diễn giải ≤ 15 từ".
-- cards: 3–8 thẻ song song, mỗi dòng "Tiêu đề: diễn giải ≤ 15 từ".
+- cards: 3–8 thẻ song song, mỗi dòng "Tiêu đề: diễn giải ≤ 15 từ". Cũng dùng cards cho: các phân hệ / thành phần xoay quanh một
+  nền tảng (hệ sinh thái); các TẦNG của một kiến trúc (mỗi dòng "Tên tầng: thành phần 1; thành phần 2", tầng trên cùng trước); bảng giá các
+  gói có giá trong nguồn (mỗi dòng "Tên gói: giá; quyền lợi 1; quyền lợi 2").
 - stats: 1–6 con số, mỗi dòng "<số + đơn vị> — <diễn giải ≤ 10 từ>", ví dụ "1.250 tỷ đồng — Doanh thu 2025", "+62% — Tốc độ lập báo cáo".
 - image: 1 ảnh photo/screenshot/diagram lớn + ≤ 4 ý bên cạnh. gallery: 2–6 ảnh photo hoặc 2–4 ảnh screenshot (chọn ảnh ở images).
 - timeline: 3–8 mốc, mỗi dòng "<mốc thời gian> — <nội dung>".
-- process: 3–6 bước tuần tự, mỗi dòng "Tên bước: mô tả".
+- process: 3–6 bước tuần tự, mỗi dòng "Tên bước: mô tả". Các tầng kiến trúc không phải bước tuần tự → dùng cards.
 - quote: dòng 1 = nguyên văn trích dẫn, dòng 2 = "Tên người — chức danh". Chỉ dùng khi nguồn có câu nói thật.
 - comparison: 2–3 cột, mỗi dòng "<Tên cột>: <ý>" (các ý cùng cột dùng chung tên cột), ví dụ "Cách cũ: nhập liệu thủ công".
 - org: sơ đồ tổ chức/phân cấp 2 tầng. Dòng đầu "Đứng đầu: <ô cao nhất>" (bỏ dòng này nếu không có ô đứng đầu); sau đó MỖI NHÁNH 1 dòng
@@ -390,7 +392,7 @@ const VARIANT_MEANING = {
   section: 'num = số phần lớn bên trái · center = chữ giữa · band = dải màu ngang · ghost = số phần rất lớn mờ phía sau',
   agenda: 'list = danh sách · tiles = các ô lưới · split = tiêu đề trái, danh sách phải · path = đường tiến trình ngang',
   bullets: 'icons = ý có biểu tượng · numbered = ý có thứ tự · split = tiêu đề trái, ý phải · panels = mỗi ý một khung · checks = danh sách kiểm (việc cần làm, điều kiện) · big = 2–3 ý ngắn, chữ lớn',
-  cards: 'grid = lưới thẻ ngang hàng · bento = thẻ đầu nổi bật (mục quan trọng nhất đứng đầu) · rows = mỗi mục một hàng ngang (mục có mô tả dài, 3–6 mục) · numbered = thẻ có số thứ tự (chỉ khi thứ tự có nghĩa) · alternate = hàng so le · arrows = chuỗi thẻ nối mũi tên (nhân → quả, tuần tự 3–4 mục) · matrix = ma trận 2×2 (đúng 4 mục) · solid / outline / labeled = kiểu khung thẻ',
+  cards: 'grid = lưới thẻ ngang hàng · bento = thẻ đầu nổi bật (mục quan trọng nhất đứng đầu) · rows = mỗi mục một hàng ngang (mục có mô tả dài, 3–6 mục) · numbered = thẻ có số thứ tự (chỉ khi thứ tự có nghĩa) · alternate = hàng so le · arrows = chuỗi thẻ nối mũi tên (nhân → quả, tuần tự 3–4 mục) · matrix = ma trận 2×2 (đúng 4 mục) · hub = trung tâm + vệ tinh (trang hệ sinh thái / các phân hệ xoay quanh một nền tảng / các bên quanh một lõi chung NÊN dùng hub thay grid; 3–6 mục, tên ≤ 4 từ, mô tả ≤ 12 từ; biểu tượng trang = lõi) · layers = kiến trúc phân tầng (CHỈ khi các mục là các tầng chồng lên nhau, tầng trên dựa vào tầng dưới: giao diện → nghiệp vụ → dữ liệu; 2–5 tầng, mục đầu = tầng trên cùng; text liệt kê thành phần của tầng ngăn bằng dấu ";") · pricing = bảng giá (CHỈ khi các mục là các gói/hạng mức có giá có trong tư liệu; 2–4 gói; value = giá, ví dụ "1.990.000 đ/năm"; text = quyền lợi ngăn bằng dấu ";"; gói nguồn ghi "khuyên dùng / phổ biến" → badge = "Khuyên dùng", không ghi vào text) · solid / outline / labeled = kiểu khung thẻ',
   stats: 'cards = mỗi số một thẻ · hero = 1 số rất lớn + các số phụ (số đầu là con số gây ấn tượng nhất) · bars = thanh so sánh độ lớn · rings = vòng tròn (số %) · plain = số trên nền trơn',
   image: 'side = ảnh trái · right = ảnh phải · full = ảnh tràn trang',
   timeline: 'line = trục ngang · vertical = trục dọc (mốc có mô tả dài) · zigzag = so le · cards = mỗi mốc một thẻ',

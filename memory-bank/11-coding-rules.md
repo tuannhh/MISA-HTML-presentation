@@ -71,6 +71,9 @@
 23. **Luật nội dung / soát dàn ý** (`05` §33): ngưỡng mật độ, thể loại, khung chỉ sửa ở `shared/deck/contentRules.js` (dùng chung máy chủ + giao diện —
     không chép ngưỡng sang nơi khác). Khung thể loại chỉ nhắc bố cục / kiểu có thật. Mọi kết quả model sửa chữ của dàn ý phải qua chốt kiểm kiểu
     `checkTightened` (giữ nhãn, không thêm / mất con số) — không ghi thẳng. AI chỉ là Gemini (Agent Platform), không thêm nhà cung cấp khác.
+24. **Kiểu trình bày mới** (`05` §34): đủ bộ — `VARIANTS` + `FITS` (+ `MANUAL_VARIANTS` nếu chỉ hợp theo nghĩa), nhánh `render.js` + CSS, nhãn
+    `slideModel.VARIANT_LABELS`, hình `stylePreviews`, `VARIANT_MEANING` (AI chọn), mẫu trong `layout-audit`; chế độ sửa giữ ô sửa được cho từng trường
+    gốc (không tách ô con); vị trí tuyệt đối đặt trên thẻ bọc không có `data-a`.
 
 ## Quy trình
 

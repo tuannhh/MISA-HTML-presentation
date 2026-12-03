@@ -227,6 +227,24 @@ function mark(it, ctx, p, fallback) {
   return ctx.edit && p.startsWith('items.') ? html.replace(/^<span class="(ib[^"]*)"/, `<span class="$1"${M(ctx, `${p}.image`)}`) : html;
 }
 const valueTag = (it, ctx, p) => (it.value ? `<span class="tag"${E(ctx, `${p}.value`, LIM.itemValue)}>${rt(it.value)}</span>` : '');
+// Giá của gói (bảng giá): phần số đến chữ số cuối là "số tiền" (không ngắt giữa số), phần sau là đơn vị nhỏ hơn ("1.990.000" + " đ/năm").
+// Giá không có chữ số ("Liên hệ") hoặc có ký pháp định dạng → giữ nguyên. Số tiền dài (khoảng giá) vẫn được xuống dòng.
+function priceHtml(v) {
+  const t = String(v || '');
+  const m = plainText(t) !== t ? null : /^(.*\d)(\s*\D.*)?$/s.exec(t.trim());
+  if (!m) return rt(t);
+  return `<span class="pr-a${m[1].length <= 12 ? ' nw' : ''}">${esc(m[1])}</span>${m[2] ? `<span class="pr-u">${esc(m[2].trim())}</span>` : ''}`;
+}
+// Mô tả ngăn bằng ";" → các phần ngắn (thành phần của tầng kiến trúc · quyền lợi của gói giá). Mô tả 1 phần, hoặc chế độ sửa (dấu ";" là
+// ký pháp người dùng gõ trong ô mô tả) → giữ 1 đoạn sửa được. checks = danh sách có dấu tích.
+function partsHtml(it, ctx, p, wrap, cls, checks = false) {
+  if (!it.text) return '';
+  const parts = String(it.text).split(';').map((x) => x.trim()).filter(Boolean);
+  if (ctx.edit || parts.length < 2) return `<p class="${wrap}-p"${E(ctx, `${p}.text`, LIM.itemText, true)}>${rt(it.text)}</p>`;
+  return checks
+    ? `<ul class="${wrap}">${parts.map((x) => `<li class="${cls}"><span class="${cls}-ck">${icon('check')}</span><span>${rt(x)}</span></li>`).join('')}</ul>`
+    : `<div class="${wrap}">${parts.map((x) => `<span class="${cls}">${rt(x)}</span>`).join('')}</div>`;
+}
 
 // Vòng quỹ đạo phía sau hình minh hoạ 3D chủ đạo (cùng ngôn ngữ với hình lõi coreArt): 3 vòng + 3 chấm sáng quay chậm ngược chiều nhau.
 function stageRings() {
@@ -522,6 +540,42 @@ ${img ? slot(s, ctx, { d: 16, stage: true }) : core ? coreArt(ctx, s.icon || 'sp
         .join('');
       const core = `<span class="vn-core" style="top:${n === 2 ? 50 : 46}%" data-a="pop" data-d="${20 + n * 8}">${icon(s.icon)}</span>`;
       return `${head(s, ctx)}<div class="body"><div class="dg vn n${n}"><div class="dg-art"><div class="dg-sq">${circles}${core}</div></div>${dgLegend(items, ctx, 'items', 24, false)}</div></div>`;
+    }
+    if (v === 'hub') {
+      // Trung tâm + vệ tinh (Xưởng slide "hub & spoke"): biểu tượng trang ở tâm, các mục xếp đều trên một elip, đường nối tâm → mục.
+      // Vị trí đặt trên thẻ bọc .hs-p (engine ghi đè transform của phần tử có data-a nên không đặt translate lên thẻ có hiệu ứng).
+      const wide = ctx.CW / ctx.H >= 1.7;
+      const w = n <= 4 ? (wide ? 30 : 40) : wide ? 27 : 36;
+      const rx = 50 - w / 2 - 1;
+      const ry = 35;
+      const pos = items.map((_, i) => {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+        return [+(50 + rx * Math.cos(a)).toFixed(2), +(50 + ry * Math.sin(a)).toFixed(2)];
+      });
+      // Đường nối dừng ở mép thẻ (ước lượng: nửa rộng w/2, nửa cao ~13% khung) — phong cách thẻ trong suốt (editorial…) không bị nét đứt chạy qua chữ.
+      const lines = pos
+        .map(([x, y], i) => {
+          const dx = x - 50;
+          const dy = y - 50;
+          const s = 1 - Math.min(Math.abs(dx) > 0.01 ? (w / 2 + 1.5) / Math.abs(dx) : Infinity, Math.abs(dy) > 0.01 ? 13 / Math.abs(dy) : Infinity);
+          return s > 0.12 ? `<line x1="50" y1="50" x2="${+(50 + s * dx).toFixed(2)}" y2="${+(50 + s * dy).toFixed(2)}" style="${accent(i)}"/>` : '';
+        })
+        .join('');
+      return `${head(s, ctx)}<div class="body"><div class="hs" style="--w:${w}%"><svg class="hs-l" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-a="fade" data-d="8">${lines}</svg><span class="hs-c" data-a="pop" data-d="10">${icon(s.icon)}</span>${items
+        .map((it, i) => `<div class="hs-p" style="left:${pos[i][0]}%;top:${pos[i][1]}%"><div class="panel card hs-i${focusCls(it)}" style="${accent(i)}" data-a="zoom" data-d="${16 + i * 6}">${focusBadge(it, ctx, P(i))}${mark(it, ctx, P(i))}<div class="hs-t">${itemText(it, ctx, P(i))}${valueTag(it, ctx, P(i))}</div></div></div>`)
+        .join('')}</div></div>`;
+    }
+    if (v === 'layers') {
+      // Kiến trúc phân tầng: mỗi mục một tầng (trên → dưới), tên tầng bên trái, thành phần bên phải (mô tả ngăn bằng ";" → các ô).
+      return `${head(s, ctx)}<div class="body"><div class="ly">${items
+        .map((it, i) => `<div class="panel card ly-i${focusCls(it)}" style="${accent(i)}" data-a="left" data-d="${16 + i * 6}" data-dist="60">${focusBadge(it, ctx, P(i))}<div class="ly-h">${mark(it, ctx, P(i))}<div>${itemLabel(it, ctx, P(i))}<h4${E(ctx, `${P(i)}.title`, LIM.itemTitle, true)}>${phrased(it.title, '', it.wrap)}</h4>${valueTag(it, ctx, P(i))}</div></div>${partsHtml(it, ctx, P(i), 'ly-parts', 'ly-part')}</div>`)
+        .join('')}</div></div>`;
+    }
+    if (v === 'pricing') {
+      // Bảng giá: mỗi thẻ 1 gói — tên gói, giá (nhãn), quyền lợi (mô tả ngăn bằng ";" → danh sách có dấu tích). Gói then chốt (badge) nổi bật.
+      return `${head(s, ctx)}<div class="body"><div class="pr" style="--cols:${n}">${items
+        .map((it, i) => `<div class="panel card pr-i${focusCls(it)}${it.badge ? ' hot' : ''}" style="${accent(i)}" data-a="up" data-d="${18 + i * 6}">${focusBadge(it, ctx, P(i))}${itemLabel(it, ctx, P(i))}<h4${E(ctx, `${P(i)}.title`, LIM.itemTitle, true)}>${phrased(it.title, '', it.wrap)}</h4><div class="pr-v"${E(ctx, `${P(i)}.value`, LIM.itemValue)}>${ctx.edit ? rt(it.value) : priceHtml(it.value)}</div>${partsHtml(it, ctx, P(i), 'pr-f', 'pr-fi', true)}</div>`)
+        .join('')}</div></div>`;
     }
     if (v === 'labeled') {
       return `${head(s, ctx)}<div class="body"><div class="cards k-labeled" style="--cols:${userCols(s, v, n) || gridCols(n, ctx.CW)}">${items

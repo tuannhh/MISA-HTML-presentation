@@ -13,7 +13,7 @@ export const VARIANTS = Object.freeze({
   section: Object.freeze(['num', 'center', 'band', 'ghost']),
   agenda: Object.freeze(['list', 'tiles', 'split', 'path']),
   bullets: Object.freeze(['icons', 'numbered', 'split', 'panels', 'checks', 'big']),
-  cards: Object.freeze(['grid', 'bento', 'rows', 'numbered', 'solid', 'outline', 'labeled', 'alternate', 'arrows', 'matrix', 'venn']),
+  cards: Object.freeze(['grid', 'bento', 'rows', 'numbered', 'solid', 'outline', 'labeled', 'alternate', 'arrows', 'matrix', 'venn', 'hub', 'layers', 'pricing']),
   stats: Object.freeze(['cards', 'hero', 'bars', 'rings', 'plain', 'progress', 'stars']),
   image: Object.freeze(['side', 'right', 'full']),
   gallery: Object.freeze(['grid', 'mosaic', 'polaroid']),
@@ -34,6 +34,9 @@ export const MANUAL_VARIANTS = Object.freeze(new Set([
   'timeline:minimal', 'timeline:pills', 'timeline:arrows', 'process:pyramid', 'process:funnel', 'quote:bubble',
   // Sơ đồ (Đợt 5b): chỉ người dùng chọn — trừ ma trận 2×2 (4 mục) và đối đầu A vs B (2 cột), AI được dùng.
   'cards:venn', 'process:cycle', 'process:concentric', 'process:bullseye',
+  // Lô bố cục 1 từ Xưởng slide: chỉ hợp khi nội dung đúng bản chất (hệ sinh thái quanh 1 lõi · các tầng kiến trúc · các gói giá) — AI chọn
+  // theo nghĩa (VARIANT_MEANING) hoặc người dùng chọn tay, không bốc ngẫu nhiên.
+  'cards:hub', 'cards:layers', 'cards:pricing',
   'chart:bar', 'chart:stacked', 'chart:line', 'chart:area', 'chart:pie', 'chart:donut', 'chart:waterfall',
 ]));
 
@@ -126,6 +129,12 @@ const FITS = {
     // Ma trận 2×2: đúng 4 mục (4 góc phần tư). Venn: 2–3 vòng giao nhau.
     matrix: (s) => n(s.items) === 4,
     venn: (s) => n(s.items) >= 2 && n(s.items) <= 3,
+    // Trung tâm + vệ tinh: 3–6 mục quanh 1 lõi (khung hẹp tối đa 4) — thẻ nhỏ nên tên và mô tả phải ngắn.
+    hub: (s, r) => n(s.items) >= 3 && n(s.items) <= (r >= 1.7 ? 6 : 4) && longest(s.items, 'title') <= 32 && longest(s.items, 'text') <= (n(s.items) <= 4 ? 90 : 70),
+    // Phân tầng: 2–5 tầng xếp chồng (mô tả ngăn bằng ";" → các ô thành phần).
+    layers: (s) => n(s.items) >= 2 && n(s.items) <= 5,
+    // Bảng giá: 2–4 gói, gói nào cũng có giá (trường "Nhãn / số liệu").
+    pricing: (s) => n(s.items) >= 2 && n(s.items) <= 4 && s.items.every((it) => plainText(it?.value || '').trim()),
   },
   stats: {
     hero: (s) => n(s.stats) >= 1 && n(s.stats) <= 4,

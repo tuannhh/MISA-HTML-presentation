@@ -156,6 +156,8 @@ Guard bổ sung: `mustChangePassword=true` → mọi route (trừ `allowMustChan
 - `StylePicker` nhóm "Đổi sang bố cục khác" theo **họ** `LAYOUT_FAMILIES`/`familyOf` (`shared/deck/variants.js`): họ danh sách (bullets, cards, agenda, process,
   timeline) và họ số liệu (`stats` ↔ `chart`). Kiểm "hợp nội dung" của bố cục đích dựng tạm nội dung đã chuyển (`asLayout`: items↔steps, stats↔chart) rồi
   gọi `fits`. Mọi kiểu sơ đồ/biểu đồ đều có hình xem trước trong `lib/stylePreviews.js` (test bảo đảm không thiếu kiểu nào).
+- Kiểu thẻ "Trung tâm + vệ tinh" / "Kiến trúc phân tầng" / "Bảng giá" (`05` §34) dùng chung ô nhập thẻ sẵn có (desktop + mobile, không thêm trường):
+  thành phần / quyền lợi gõ trong ô Mô tả, ngăn bằng dấu ";"; giá gõ ở ô "Nhãn / số liệu". Bảng giá chỉ hiện trong bảng chọn kiểu khi mọi thẻ có giá.
 - `shared/ChartFields.vue` (hiện khi `LAYOUT_FIELDS` có `chart`, đặt trong `SlideFields` trước khối Liên hệ): bảng hạng mục × chuỗi (`<table>`, tiêu đề cột
   là ô tên chuỗi + nút xoá, nút "+ Chuỗi"; mỗi hàng: ô hạng mục, ô số `inputmode=decimal` căn phải, nút xoá hàng), "Thêm hạng mục", ô **Đơn vị**, công tắc
   **"Hiện số liệu trên biểu đồ"**. Ô số giữ chuỗi người dùng đang gõ tới khi rời ô (`draft`), gõ sai → viền đỏ + `aria-invalid`. **Dán** nhiều ô (Tab/xuống

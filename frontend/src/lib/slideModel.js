@@ -73,7 +73,7 @@ export const VARIANT_LABELS = {
   section: { num: 'Số thứ tự lớn', center: 'Căn giữa', band: 'Dải màu', ghost: 'Số chìm nền' },
   agenda: { list: 'Danh sách', tiles: 'Ô lưới', split: 'Tiêu đề bên trái', path: 'Lộ trình' },
   bullets: { icons: 'Biểu tượng', numbered: 'Đánh số', split: 'Tiêu đề bên trái', panels: 'Ô nội dung', checks: 'Dấu tích', big: 'Gạch đầu dòng lớn' },
-  cards: { grid: 'Hộp có biểu tượng', bento: 'Bento (ô to nhỏ)', rows: 'Hàng ngang', numbered: 'Đánh số', solid: 'Hộp đặc', outline: 'Hộp viền', labeled: 'Hộp có nhãn', alternate: 'Xen kẽ', arrows: 'Hộp nối mũi tên', matrix: 'Ma trận 2×2', venn: 'Vòng giao nhau (Venn)' },
+  cards: { grid: 'Hộp có biểu tượng', bento: 'Bento (ô to nhỏ)', rows: 'Hàng ngang', numbered: 'Đánh số', solid: 'Hộp đặc', outline: 'Hộp viền', labeled: 'Hộp có nhãn', alternate: 'Xen kẽ', arrows: 'Hộp nối mũi tên', matrix: 'Ma trận 2×2', venn: 'Vòng giao nhau (Venn)', hub: 'Trung tâm + vệ tinh', layers: 'Kiến trúc phân tầng', pricing: 'Bảng giá' },
   stats: { cards: 'Thẻ số liệu', hero: 'Số lớn nổi bật', bars: 'Biểu đồ thanh', rings: 'Vòng tiến độ (%)', plain: 'Tối giản', progress: 'Thanh tiến độ (%)', stars: 'Xếp hạng sao' },
   image: { side: 'Ảnh trái', right: 'Ảnh phải', full: 'Ảnh tràn trang' },
   gallery: { grid: 'Lưới ảnh', mosaic: 'Ghép mảng', polaroid: 'Ảnh polaroid' },
