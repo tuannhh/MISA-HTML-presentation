@@ -834,6 +834,8 @@ kéo góc theo tỷ lệ, tương tự với ảnh / video chèn thêm.
   PowerPoint 365 → `SaveAs` PDF → so từng trang với bản HTML: bài 37 trang (bản sao `c9dee269…`) lệch 0,02–2,7 % điểm ảnh (chủ yếu khử răng cưa), đường
   gốc chữ lệch ≈ 0; thêm bài tông tối 4:3 (Prompt + Quicksand) và tông linen (Tinos + Google Sans); video mp4 nhúng được PowerPoint nhận (3 giây,
   bấm phát / dừng); YouTube có vùng bấm mở liên kết.
+- **Trong container** (Chromium bản Linux của image): dựng bài mẫu `test/fixtures/sample-spec.json` 14 trang → 8,6 giây, 3,9 MB, 188 ô chữ, 82 khối, 9 phông;
+  PowerPoint 365 mở không báo sửa tệp, PDF lưu ra dùng phông nhúng, hình thức đúng. (Chạy ở mức service, không qua HTTP — không đăng nhập thay người dùng.)
 - **Giới hạn**: `05` §32 "Giới hạn đã biết". Chưa kiểm trên PowerPoint Mac, Keynote, Google Slides (không có máy / tài khoản thử trong đợt này).
 - **Khảo sát Xưởng slide** (chỉ đọc, không sửa repo đó): phần đáng mang sang — bố cục còn thiếu (statement, gauge, waffle, heatmap, hub & spoke, kiến trúc
   phân tầng, bản đồ định vị, chat, khung điện thoại / laptop, bảng giá, đội ngũ, khối mã), theme gói sẵn phông + thẻ + nền + chuyển động, luật nội dung
