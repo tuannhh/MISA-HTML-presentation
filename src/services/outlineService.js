@@ -9,6 +9,7 @@ import { validPhone, validEmail, phoneDigits, webHref, CONTACT_LIMITS as CL } fr
 import { isUuid } from '../repositories/tenantScope.js';
 import { cleanDesign, cleanVideo } from './specService.js';
 import { stripLinks, linksIn, cleanLinks, hasLinks } from '../../shared/deck/mdLinks.js';
+import { GENRE_KEYS } from '../../shared/deck/contentRules.js';
 
 export const OUTLINE_LAYOUTS = Object.freeze(['auto', ...LAYOUTS]);
 const ID_RE = /^[a-z0-9-]{1,40}$/i;
@@ -142,7 +143,7 @@ export function normalizeOutline(input, { strict = false, options } = {}) {
     version: 1,
     title: c.str(o.title, SPEC_LIMITS.deckTitle, 'title') || slides[0]?.title || 'Bài trình bày',
     footer: c.str(o.footer, SPEC_LIMITS.footer, 'footer'),
-    options: { tone: opt.tone === 'light' ? 'light' : 'dark', autoSlides: opt.autoSlides !== false, slideCount: Number.isInteger(opt.slideCount) ? opt.slideCount : null, aiImages: opt.aiImages === true, ...(opt.keepOriginal === true ? { keepOriginal: true } : {}) },
+    options: { tone: opt.tone === 'light' ? 'light' : 'dark', autoSlides: opt.autoSlides !== false, slideCount: Number.isInteger(opt.slideCount) ? opt.slideCount : null, aiImages: opt.aiImages === true, ...(opt.keepOriginal === true ? { keepOriginal: true } : {}), ...(GENRE_KEYS.includes(opt.genre) && opt.genre !== 'other' ? { genre: opt.genre } : {}) },
     design: cleanDesign(c, c.obj(o.design)),
     slides,
   };

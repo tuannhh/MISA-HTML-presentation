@@ -43,6 +43,8 @@ import { resolveVimeo, parseVimeo } from './vimeoService.js';
 import { renderDeck, deckSize } from './renderService.js';
 import { buildPptx } from './pptxWriter.js';
 import { createPptxFonts } from './pptxFonts.js';
+import { denseSlides } from '../../shared/deck/contentRules.js';
+import { tightenBrief, tightenPayload, applyTighten } from './contentReview.js';
 import { assetKey, presentationPrefix } from './storageService.js';
 import sharp from 'sharp';
 
@@ -604,8 +606,11 @@ export function createPresentationService({ config, repos, storage, gemini, brow
       for (const sl of draft.slides) {
         if (CONTACT_LAYOUTS.includes(sl.layout) && !sl.images.length && !sl.video && qrLeft.length) sl.images = [{ asset: qrLeft.shift(), caption: '', fit: 'contain' }];
       }
-      const { outline, mergedSlides } = normalizeOutline(draft, { options: { tone: input.tone, autoSlides: keep ? !pageCount : input.autoSlides, slideCount: keep ? pageCount : input.slideCount, aiImages: !!input.aiImages, keepOriginal: keep } });
+      const { outline, mergedSlides } = normalizeOutline(draft, { options: { tone: input.tone, autoSlides: keep ? !pageCount : input.autoSlides, slideCount: keep ? pageCount : input.slideCount, aiImages: !!input.aiImages, keepOriginal: keep, genre: raw?.genre } });
       if (!outline.slides.length) throw unprocessable('AI không lập được dàn ý từ tài liệu này', 'AI_EMPTY');
+      // Soát nội dung: trang quá dày chữ → AI viết gọn (chi tiết xuống ghi chú). Giữ nguyên nội dung → không đụng chữ.
+      // Chạy TRƯỚC chống bịa + viết hoa đầu câu để chữ viết gọn cũng qua 2 bước đó.
+      const tight = !keep && config.design?.tighten ? await tightenDense(id, outline) : null;
       // Chống bịa: liên kết có URL không có trong tư liệu → bỏ (giữ nhãn); số điện thoại/email/website không có trong tư liệu → bỏ dòng.
       const verified = verifyOutlineFacts(outline, facts);
       // Tiêu đề AI hay "Viết Hoa Từng Chữ" → viết hoa đầu câu (giữ tên riêng có bằng chứng trong tư liệu, MISA/AMIS/…).
@@ -639,7 +644,7 @@ export function createPresentationService({ config, repos, storage, gemini, brow
       await presentations.setOutlineResult(tenantId, id, { outline, title: input.title ? null : outline.title });
       const kinds = {};
       for (const k of kindOf.values()) if (k) kinds[k] = (kinds[k] || 0) + 1;
-      logger.info('outline_ready', { id, slides: outline.slides.length, images: assetIds.length, photos: photo.size, visualShots: shots.length, embeddedMerged: merged, uiImages: ui.size, uiAdded: uiPlaced.added, uiLeft: uiLeft.length, diagrams: diagrams.size, diagramsPlaced: dgPlaced.placed, diagramsAdded: dgPlaced.added, redraws: redraws.length, redrawApplied: rd.applied, redrawAdded: rd.added, redrawConverted: rd.converted, droppedImages, kinds, qrImages: qrs.size, sourceLinks: facts.links.length, linksDropped: verified.links, contactLinesDropped: verified.contacts, recased, sourceType: raw?.sourceType, keepOriginal: keep, pages: pageCount, userImages: user.images.length, userVideos: user.videos.length, mediaAddedSlides: placed.added, mediaMoved: placed.moved, ms: Date.now() - started });
+      logger.info('outline_ready', { id, slides: outline.slides.length, images: assetIds.length, photos: photo.size, visualShots: shots.length, embeddedMerged: merged, uiImages: ui.size, uiAdded: uiPlaced.added, uiLeft: uiLeft.length, diagrams: diagrams.size, diagramsPlaced: dgPlaced.placed, diagramsAdded: dgPlaced.added, redraws: redraws.length, redrawApplied: rd.applied, redrawAdded: rd.added, redrawConverted: rd.converted, droppedImages, kinds, qrImages: qrs.size, sourceLinks: facts.links.length, linksDropped: verified.links, contactLinesDropped: verified.contacts, recased, sourceType: raw?.sourceType, genre: outline.options.genre || 'other', denseSlides: keep ? 0 : denseSlides(outline).length, tightenSent: tight?.sent || 0, tightened: tight?.applied || 0, tightenRejected: tight?.rejected || null, keepOriginal: keep, pages: pageCount, userImages: user.images.length, userVideos: user.videos.length, mediaAddedSlides: placed.added, mediaMoved: placed.moved, ms: Date.now() - started });
     } catch (err) {
       const msg = err instanceof HttpError ? err.message : 'Đã xảy ra lỗi khi lập dàn ý. Vui lòng thử lại.';
       if (!(err instanceof HttpError)) logger.error('outline_failed', { id, err });
@@ -890,6 +895,18 @@ export function createPresentationService({ config, repos, storage, gemini, brow
    * Vòng AI tự soát (DESIGN_REVIEW): dựng HTML bài vừa xong → chụp mọi trang (½ cỡ, JPEG) → model chấm từng lượt REVIEW_BATCH trang
    * → applyReview (đổi kiểu / bỏ hình) + vẽ lại hình lỗi 1 lần. Lỗi ở bước nào cũng không làm hỏng lượt dựng bài (giữ bản chưa soát).
    */
+  /** Viết gọn các trang dày chữ của dàn ý vừa lập (contentReview). Lỗi gọi model không làm hỏng lượt lập dàn ý (giữ nguyên bản AI). */
+  async function tightenDense(id, outline) {
+    const brief = tightenBrief(outline);
+    if (!brief.length || typeof gemini.tightenOutline !== 'function') return null;
+    try {
+      return applyTighten(outline, await gemini.tightenOutline({ slides: tightenPayload(brief) }), brief);
+    } catch (err) {
+      logger.warn('outline_tighten_failed', { id, code: err.code || null });
+      return { sent: brief.length, applied: 0, rejected: { error: brief.length } };
+    }
+  }
+
   /** Gọi model dàn chữ; lỗi không làm hỏng lượt dựng (trả null → chỉ áp phần tự xử lý của applyTypeset). */
   async function typesetLines(id, spec) {
     const lines = typesetBrief(spec);

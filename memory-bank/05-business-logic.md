@@ -994,3 +994,47 @@ Vẽ lại từng bố cục bằng shape PowerPoint sẽ lệch bản HTML (gra
 - Sửa chữ dài hơn trong PowerPoint: dòng không tự xuống (ngắt dòng cứng) — người dùng tự ngắt.
 - Số đều cột hiển thị bằng chữ số tỉ lệ (tổng bề rộng đã bù, khoảng cách từng số lệch nhẹ).
 - Nền / hình dạng nằm trong ảnh → không đổi màu thẻ hay hình trong PowerPoint; chỉ chữ sửa được.
+
+## 33. Luật nội dung từ Xưởng slide: thể loại bài, mật độ chữ, số liệu có so sánh, bước soát nội dung (2026-12-03)
+
+Chủ dự án duyệt lộ trình mang Xưởng slide sang (`10` 2026-12-03), làm **đợt 1 = luật nội dung** trước, **chỉ dùng Gemini Agent Platform**
+(không thêm Claude). Không mang mã HTML của Xưởng slide — chuyển kinh nghiệm thành lời nhắc + chốt kiểm của app.
+
+### Thể loại bài (`shared/deck/contentRules.js` → `GENRES`)
+- 12 thể loại + `other`: training, pitch, sales, report, launch, gala, workshop, proposal, onboarding, story, tech, awareness. Mỗi loại: nhãn, **khung
+  trang** viết bằng đúng tên bố cục / kiểu của app (`AI_LAYOUTS`, `VARIANTS` — test kiểm), giọng văn, `style` gợi ý (`STYLES`).
+- Bước dàn ý: schema có `genre` (enum, đứng sau `sourceType`); lời nhắc liệt kê khung (`genreGuide`). Khung là **gợi ý**: số trang, media bắt buộc,
+  chống bịa luôn ưu tiên; không lập trang khi tư liệu không có nội dung cho trang đó (không bịa giá, đội ngũ, trích dẫn). Người dùng ghi thể loại ở
+  "Yêu cầu thêm" thì theo đó. Giữ nguyên nội dung → khung thể loại không áp (vẫn ghi genre).
+- Lưu: `outline.options.genre` (`normalizeOutline`, chỉ nhận khoá trong `GENRE_KEYS`, bỏ `other`). Options do **server giữ** — lưu dàn ý lấy options
+  từ bản trên server, client không đổi được.
+- Bước dựng bài: `genreBrief` thêm 1 dòng "Thể loại bài … giọng văn … style hợp …" vào yêu cầu gửi Gemini (không có thể loại → không có dòng).
+- Chưa có ô chọn thể loại trên trang Tạo bài (AI tự nhận diện) — cân nhắc thêm nếu người dùng cần ép thể loại.
+
+### Luật mật độ chữ và thông điệp (lời nhắc bước dàn ý, mọi nguồn trừ giữ nguyên nội dung)
+- Mỗi trang một ý chính; ý thứ hai → trang riêng hoặc ghi chú.
+- Trang ≤ khoảng 6 dòng (agenda / cards / timeline 8 mục ngắn, comparison 10), phần diễn giải ≤ 15 từ, cả trang ≤ khoảng 90 từ; có ví dụ SAI / ĐÚNG;
+  cấm viết tắt khó hiểu (yoy…). bullets / cards: "diễn giải ≤ 15 từ" (trước là 25 / 20).
+- Số liệu kèm **mốc so sánh có trong tư liệu** (kỳ trước, kế hoạch, đối thủ) + ý nghĩa "vì thế nên…" ở tiêu đề / subtitle. Tư liệu không có mốc → không tự
+  đặt mốc, không bịa số.
+- Đổi nhịp (không quá 2 trang liền cùng bố cục), trang cuối có hành động cụ thể.
+
+### Đo mật độ (`slideDensity`, dùng chung máy chủ + giao diện)
+- Ngưỡng `DENSITY`: số dòng theo bố cục (bullets / stats / process 6, image 4, agenda / cards / timeline 8, comparison 10), tổng ≤ 90 từ (mô tả + dòng),
+  1 dòng ≤ 30 từ. Bố cục cấu trúc riêng (cover, section, closing, quote, gallery, org, contact, offer, free) không đo. Đếm trên chữ hiển thị (liên kết chỉ
+  tính nhãn; "1.250", "32%" là 1 từ). Ghi chú người nói không tính.
+- Giao diện: `OutlineWarnings` (desktop + mobile) nhắc "Trang … nhiều chữ — nên tách 2 trang hoặc chuyển chi tiết sang ghi chú", tính trực tiếp từ bản
+  nháp (sửa xong là hết), **không chặn** dựng bài; không hiện khi giữ nguyên nội dung.
+- Nhật ký `outline_ready`: `genre`, `denseSlides` (sau soát), `tightenSent`, `tightened`, `tightenRejected` (đếm theo lý do).
+
+### Bước soát nội dung (`src/services/contentReview.js`, cờ `OUTLINE_TIGHTEN` mặc định bật)
+- Vì sao: Gemini vẫn viết dòng 20–28 từ dù lời nhắc ghi ≤ 15 (đo thật 2026-12-03, báo cáo mẫu: 3–4 / 9 trang dày). Lời nhắc không đủ → thêm 1 lượt gọi.
+- Ngay sau `normalizeOutline` (TRƯỚC chống bịa `verifyOutlineFacts` + viết hoa đầu câu, để chữ mới cũng qua 2 bước đó), không áp khi giữ nguyên nội dung:
+  `tightenBrief` chọn trang dày (bỏ trang có liên kết / chữ định dạng; tối đa `TIGHTEN_MAX` = 20, dày nhất trước) → `gemini.tightenOutline` (chỉ gửi
+  ref / layout / title / subtitle / points, không gửi ghi chú) → `applyTighten`.
+- Chốt kiểm từng trang (`checkTightened`) — sai 1 điều là **giữ nguyên trang cũ**: đúng số dòng; giữ nguyên văn nhãn đầu dòng (`headOf`: trước ":" hoặc
+  " — " — tên cột so sánh, con số trang số liệu, mốc thời gian); không có con số mới (so với tiêu đề + mô tả + dòng + ghi chú cũ); con số bỏ khỏi trang
+  phải có trong `moved`; không chèn liên kết / chữ định dạng; phải gọn hơn (ít từ hơn). `moved` nối vào cuối ghi chú.
+- Con số so theo chuỗi chữ số đã bỏ dấu phân cách ("1.250" ≡ "1250" ≢ "125"); chữ số dính sau chữ cái ("B2B") không tính là số.
+- Lỗi gọi model → log `outline_tighten_failed`, giữ dàn ý AI (không làm hỏng lượt lập dàn ý). Thêm ~10–15 giây khi có trang dày.
+- Đo thật (Agent Platform, `gemini-3.8-flash`, báo cáo mẫu 8–9 trang): 4 trang dày → viết gọn 3, 1 bị từ chối (`lost_number`); còn 1 trang dày.

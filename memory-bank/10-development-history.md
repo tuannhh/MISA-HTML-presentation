@@ -841,3 +841,15 @@ kéo góc theo tỷ lệ, tương tự với ảnh / video chèn thêm.
   phân tầng, bản đồ định vị, chat, khung điện thoại / laptop, bảng giá, đội ngũ, khối mã), theme gói sẵn phông + thẻ + nền + chuyển động, luật nội dung
   (trần tổng số dòng, "số liệu phải có so sánh + ý nghĩa", một ý mỗi trang, 12 khung thể loại). Chưa làm — chờ chủ dự án chọn phạm vi; thêm Claude làm
   bộ sinh nội dung là quyết định chi phí / khoá API của chủ dự án.
+
+## 2026-12-03 — Đợt 1 mang Xưởng slide sang: luật nội dung (thể loại, mật độ chữ, số liệu có so sánh) + bước soát nội dung
+- **Vì sao**: chủ dự án đồng ý lộ trình đề xuất (đợt 1 luật nội dung → đợt 2 bố cục mới → đợt 3 theme gói sẵn) với điều kiện **chỉ dùng Gemini Agent
+  Platform**. Bài AI dựng hay dày chữ, số liệu đứng trơ không so sánh, mạch bài không theo mục đích (báo cáo / bán hàng / đào tạo…).
+- **Làm gì**: `shared/deck/contentRules.js` (12 thể loại + khung theo bố cục của app, ngưỡng mật độ, `slideDensity`); lời nhắc bước dàn ý thêm thể loại
+  (`genre` trong schema, lưu `outline.options.genre`), luật mỗi trang một ý / ≤ 6 dòng / ≤ 15 từ / số liệu có mốc so sánh trong nguồn; bước dựng bài
+  nhận dòng thể loại; `contentReview.js` + `gemini.tightenOutline` (cờ `OUTLINE_TIGHTEN`) viết gọn trang dày có chốt kiểm; `OutlineWarnings` nhắc trang
+  dày (desktop + mobile). Chi tiết `05` §33.
+- **Kiểm chứng**: `npm test` 446/446 (mới `content-rules.test.js` 12 test: khung chỉ dùng bố cục có thật, đo mật độ, thể loại do server giữ, lời nhắc
+  thật gửi Agent Platform giả, chốt kiểm viết gọn); `npm run build` đạt. Gọi thật Agent Platform (`gemini-3.8-flash`) với báo cáo mẫu: nhận `report`,
+  số liệu kèm "so với cùng kỳ / kế hoạch"; soát 4 trang dày → nhận 3, từ chối 1 (`lost_number`).
+- **Giới hạn**: model vẫn có thể suy ra ngày trên bìa từ kỳ báo cáo (có từ trước, chưa xử lý); thể loại do AI tự nhận, chưa có ô chọn ở trang Tạo bài.

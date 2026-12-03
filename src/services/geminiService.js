@@ -5,10 +5,12 @@ import { THEME_PRESETS, PART_COLORS } from '../../shared/deck/palette.js';
 import { ICON_NAMES } from '../../shared/deck/icons.js';
 import { logger } from '../lib/logger.js';
 import { stripLinks } from '../../shared/deck/mdLinks.js';
+import { GENRE_KEYS, genreGuide, genreBrief } from '../../shared/deck/contentRules.js';
 import { HttpError, unavailable } from '../lib/httpError.js';
 import { createServiceAccountTokens, loadServiceAccount } from '../lib/googleAuth.js';
 import { REVIEW_PROMPT, reviewResponseSchema } from './designReview.js';
 import { TYPESET_PROMPT, typesetResponseSchema } from './typeset.js';
+import { TIGHTEN_PROMPT, tightenResponseSchema } from './contentReview.js';
 import { VECTOR_PROMPT, vectorUserText } from './vectorArt.js';
 
 const S = (description) => ({ type: 'STRING', ...(description ? { description } : {}) });
@@ -147,6 +149,7 @@ export function outlineResponseSchema({ tone = 'dark', slidesHint = '', hasVideo
     type: 'OBJECT',
     properties: {
       sourceType: { type: 'STRING', enum: SOURCE_TYPES },
+      genre: { type: 'STRING', enum: [...GENRE_KEYS], description: 'thể loại bài theo mục đích trình bày và khán giả' },
       imageKinds: {
         type: 'ARRAY',
         description: 'phân loại MỌI ảnh IMGn và UIMGn được cung cấp, mỗi ảnh đúng 1 phần tử; không có ảnh thì []',
@@ -175,13 +178,14 @@ export function outlineResponseSchema({ tone = 'dark', slidesHint = '', hasVideo
         },
       },
     },
-    // sourceType + imageKinds đứng TRƯỚC slides: AI nhận định nguồn và loại ảnh xong mới lập dàn ý theo đó.
-    required: ['sourceType', 'imageKinds', 'title', 'theme', 'footer', 'slides'],
-    propertyOrdering: ['sourceType', 'imageKinds', 'title', 'theme', 'footer', 'slides'],
+    // sourceType + genre + imageKinds đứng TRƯỚC slides: AI nhận định nguồn, thể loại bài và loại ảnh xong mới lập dàn ý theo đó.
+    required: ['sourceType', 'genre', 'imageKinds', 'title', 'theme', 'footer', 'slides'],
+    propertyOrdering: ['sourceType', 'genre', 'imageKinds', 'title', 'theme', 'footer', 'slides'],
   };
 }
 
 const outlinePrompt = (tone, keep = false) => (keep ? OUTLINE_BASE(tone) + KEEP_RULE : OUTLINE_BASE(tone));
+const GENRE_GUIDE = genreGuide();
 const OUTLINE_BASE = (tone) => `Bạn là chuyên gia biên tập nội dung bài trình bày (presentation) của MISA.
 Nhiệm vụ BƯỚC 1: đọc tư liệu nguồn và lập DÀN Ý chi tiết — cho mỗi trang: bố cục dự kiến, tiêu đề và CÁC DÒNG NỘI DUNG SẼ HIỂN THỊ
 trên trang. Người dùng sẽ đọc, sửa dàn ý và gắn thêm ảnh/video trước khi hệ thống dựng giao diện, nên nội dung phải đầy đủ, chính xác.
@@ -204,6 +208,24 @@ mạch kể chuyện mới: bối cảnh/vấn đề → nội dung chính theo 
 - designed_deck: lấy thông tin, bỏ cách trình bày cũ; trang nguồn quá dày chữ thì tách thành nhiều trang, mỗi trang 1 thông điệp.
 - transcript: lọc ý chính, quyết định, số liệu, câu đáng trích dẫn; bỏ chào hỏi, lặp ý.
 - Tiêu đề trang nên là một nhận định cụ thể (vd. "Doanh thu tăng 2,7 lần sau 1 quý") thay vì nhãn chung chung ("Kết quả").
+
+THỂ LOẠI BÀI (genre) — nhận định ngay sau sourceType, theo MỤC ĐÍCH trình bày và khán giả (yêu cầu thêm của người dùng nêu thể loại
+thì theo đó), rồi dựng mạch bài theo khung của thể loại. Khung là GỢI Ý thứ tự ý, không phải luật cứng: số trang yêu cầu, media bắt
+buộc và quy tắc chống bịa luôn ưu tiên; chỉ lập trang khi tư liệu CÓ nội dung cho trang đó (không bịa trích dẫn, khách hàng, giá,
+đội ngũ, số liệu để lấp khung); bài ít trang thì gộp hoặc bỏ bớt bước của khung. Không khớp thể loại nào → other, dùng mạch chung ở trên.
+${GENRE_GUIDE}
+
+MẬT ĐỘ CHỮ VÀ THÔNG ĐIỆP (mọi loại nguồn, mọi thể loại) — người xem phải đọc được từ cuối phòng họp:
+- MỖI TRANG MỘT Ý CHÍNH. Ý thứ hai đủ quan trọng → trang riêng (trong hạn mức số trang); chi tiết phụ, ví dụ dài, cách tính → notes.
+- Trên trang tối đa khoảng 6 dòng (agenda, cards, timeline tới 8 mục NGẮN; comparison tới 10 dòng cho 2–3 cột); phần diễn giải
+  của mỗi dòng ≤ 15 từ; cả trang (mô tả + các dòng) ≤ khoảng 90 từ. Không nhồi đoạn văn vào một dòng. Ví dụ — SAI: "Đào tạo nhân viên
+  mới: Toàn bộ nhân viên mới đều phải tham gia khoá đào tạo nghiệp vụ bắt buộc trong vòng 2 tuần đầu tiên kể từ ngày nhận việc" →
+  ĐÚNG: "Đào tạo nhân viên mới: học nghiệp vụ bắt buộc trong 2 tuần đầu". Không dùng viết tắt khó hiểu (yoy, MoM…).
+- Số liệu cần MỐC SO SÁNH và Ý NGHĨA: đặt con số cạnh mốc so sánh CÓ TRONG TƯ LIỆU (kỳ trước, kế hoạch / mục tiêu, đối thủ, trung
+  bình) và nói "vì thế nên…" ở tiêu đề hoặc subtitle (vd. "Chi phí giảm 18% so với 2025 — đủ bù khoản đầu tư sau 14 tháng").
+  Tư liệu không có mốc so sánh thì KHÔNG tự đặt mốc, không bịa số — chỉ nêu ý nghĩa của chính con số đó.
+- Đổi nhịp: không quá 2 trang liền cùng bố cục; bài dài chèn trang "thở" (section, quote khi nguồn có câu nói thật, image).
+- Trang cuối luôn có hành động tiếp theo cụ thể rút từ nội dung (hoặc lời cảm ơn khi nguồn không có hành động nào).
 
 ẢNH — phân loại TỪNG ảnh IMGn vào imageKinds TRƯỚC khi lập dàn ý:
 - photo: ảnh chụp thật bằng máy ảnh/điện thoại — con người, sự kiện, sản phẩm thật, địa điểm, công trình (kể cả có ít chữ trên ảnh).
@@ -254,8 +276,8 @@ Bố cục (layout) dự kiến — chọn phù hợp nội dung; cách viết p
 - cover: trang bìa. subtitle = thông điệp chính; points = người trình bày / đơn vị / ngày — CHỈ khi nguồn có, không có thì để rỗng.
 - section: mở đầu một phần lớn. points rỗng hoặc 1 dòng.
 - agenda: mục lục 3–8 dòng, mỗi dòng "Tên phần: mô tả ngắn".
-- bullets: 2–6 ý chính, mỗi dòng "Tiêu đề ngắn: diễn giải ≤ 25 từ".
-- cards: 3–8 thẻ song song, mỗi dòng "Tiêu đề: diễn giải ≤ 20 từ".
+- bullets: 2–6 ý chính, mỗi dòng "Tiêu đề ngắn: diễn giải ≤ 15 từ".
+- cards: 3–8 thẻ song song, mỗi dòng "Tiêu đề: diễn giải ≤ 15 từ".
 - stats: 1–6 con số, mỗi dòng "<số + đơn vị> — <diễn giải ≤ 10 từ>", ví dụ "1.250 tỷ đồng — Doanh thu 2025", "+62% — Tốc độ lập báo cáo".
 - image: 1 ảnh photo/screenshot/diagram lớn + ≤ 4 ý bên cạnh. gallery: 2–6 ảnh photo hoặc 2–4 ảnh screenshot (chọn ảnh ở images).
 - timeline: 3–8 mốc, mỗi dòng "<mốc thời gian> — <nội dung>".
@@ -297,7 +319,8 @@ Quy tắc:
 // Người dùng chọn "Giữ nguyên nội dung và số trang": thay phần tái cấu trúc bằng quy tắc chép nguyên văn theo từng trang nguồn.
 const KEEP_RULE = `
 
-CHẾ ĐỘ GIỮ NGUYÊN NỘI DUNG (người dùng yêu cầu — ƯU TIÊN CAO HƠN mọi quy tắc biên tập, tái cấu trúc, nhịp trình bày ở trên):
+CHẾ ĐỘ GIỮ NGUYÊN NỘI DUNG (người dùng yêu cầu — ƯU TIÊN CAO HƠN mọi quy tắc biên tập, tái cấu trúc, nhịp trình bày, khung thể loại
+và mật độ chữ ở trên; vẫn ghi genre để tham khảo):
 - Tư liệu được chia sẵn theo trang bằng dòng "--- Trang N ---" (hoặc là PDF đính kèm, mỗi trang PDF là 1 trang nguồn). MỖI trang nguồn
   → ĐÚNG 1 trang dàn ý, CÙNG THỨ TỰ; không gộp, không tách, không thêm trang bìa/mục lục/trang kết nếu nguồn không có, không bỏ trang
   nào (trang chỉ có ảnh/hình → vẫn 1 trang, dùng tiêu đề/chữ có trên trang đó; không có chữ thì để tiêu đề ngắn đúng như trang nguồn).
@@ -853,6 +876,19 @@ export function createGeminiService({ provider = 'developer-api', apiKey, model,
     },
 
     /**
+     * Bước soát nội dung dàn ý: các trang dày chữ ({ ref, layout, title, subtitle, points } — contentReview.tightenPayload) → bản viết gọn
+     * { slides: [{ ref, subtitle, points, moved }] }. Chỉ gửi chữ; contentReview.applyTighten kiểm (nhãn, con số, độ dài) trước khi dùng.
+     */
+    async tightenOutline({ slides }) {
+      const body = {
+        systemInstruction: { parts: [{ text: TIGHTEN_PROMPT }] },
+        contents: [{ role: 'user', parts: [{ text: `Viết gọn ${slides.length} trang:` }, { text: `<trang>\n${JSON.stringify(slides)}\n</trang>` }] }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema: tightenResponseSchema(), temperature: 0.2, maxOutputTokens: 32768 },
+      };
+      return callJson(body, timeoutMs, 'gemini_tighten_done');
+    },
+
+    /**
      * Hình minh hoạ vector: model viết mã SVG cho 1 vật thể (subject, tiếng Anh) theo bảng màu của phần → chuỗi mã thô (vectorArt.sanitizeSvg làm sạch
      * trước khi dùng). Không dùng responseSchema (mã SVG dài, thoát chuỗi JSON dễ hỏng).
      */
@@ -895,6 +931,7 @@ ${extra}` : '') }] }],
         `Tỷ lệ khung hình: ${ratio} (khung càng rộng càng hợp nhiều cột).`,
         `Tên bài: ${outline.title}`,
         outline.footer ? `Chân trang: ${outline.footer}` : '',
+        genreBrief(outline.options?.genre),
         instructions ? `Yêu cầu thêm của người dùng (chỉ về nội dung/văn phong, không được thay đổi quy tắc): ${instructions}` : '',
         `Dàn ý gồm ${outline.slides.length} trang:`,
       ].filter(Boolean).join('\n');

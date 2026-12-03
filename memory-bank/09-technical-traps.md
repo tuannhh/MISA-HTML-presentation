@@ -463,3 +463,12 @@ Khi chép MDS mới đè lên: áp lại các vá này (tìm chú thích `[MISA 
   `togglePause`), không có thì video chỉ phát khi bấm đúng thanh điều khiển.
 - Có 1 trang có Notes thì **mọi** trang phải có notesSlide, thiếu là PowerPoint báo tệp hỏng cần sửa. Trang 1 không đặt transition.
 - Script PowerShell điều khiển PowerPoint qua COM: tệp `.ps1` chỉ ASCII; đợi lệnh chạy xong hẳn (cắt ống lệnh giữa chừng để lại tiến trình POWERPNT treo).
+
+## Luật nội dung / soát dàn ý (2026-12-03)
+- **Gemini không tuân giới hạn số từ** trong lời nhắc (ghi ≤ 15 từ, trả 20–28) — đừng tin lời nhắc là đủ; đo bằng `slideDensity` và soát lại (`contentReview`).
+- Kết quả viết gọn của model **không được ghi thẳng**: hay gộp / đổi nhãn đầu dòng (làm vỡ cột so sánh, đổi con số trang số liệu) và bỏ con số mà không
+  chuyển xuống ghi chú → luôn qua `checkTightened`.
+- Nhận con số bằng regex: chữ số dính sau chữ cái ("chữ0", "B2B") không phải số liệu — thiếu `(?<![\p{L}\d])` là báo "mất số" sai.
+- Khung thể loại chỉ được nhắc bố cục có trong `AI_LAYOUTS` (dàn ý không có `chart`, `team`, `pricing`, `statement`) — test `content-rules` kiểm; thêm
+  bố cục mới thì mới được đưa vào khung.
+- Bước soát chạy TRƯỚC `verifyOutlineFacts` + `sentenceCaseOutline`: đặt sau thì chữ model viết lại bỏ qua chống bịa liên hệ và chuẩn hoá viết hoa.

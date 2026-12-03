@@ -68,6 +68,9 @@
     Tên phông nhúng luôn có tiền tố `Deck `; ô chữ luôn `wrap="none"` + ngắt dòng theo trình duyệt (không để PowerPoint tự ngắt). Sửa bộ xuất →
     mở tệp bằng PowerPoint thật (`SaveAs` PDF) so với bản HTML, không chỉ dựa vào test cấu trúc XML. Định dạng xuất mới → `EXPORTERS`
     (routes) + `TYPES` / `FILE_RE` (`exportStore`) + `EXPORTS` / `EXPORT_WAIT` (giao diện).
+23. **Luật nội dung / soát dàn ý** (`05` §33): ngưỡng mật độ, thể loại, khung chỉ sửa ở `shared/deck/contentRules.js` (dùng chung máy chủ + giao diện —
+    không chép ngưỡng sang nơi khác). Khung thể loại chỉ nhắc bố cục / kiểu có thật. Mọi kết quả model sửa chữ của dàn ý phải qua chốt kiểm kiểu
+    `checkTightened` (giữ nhãn, không thêm / mất con số) — không ghi thẳng. AI chỉ là Gemini (Agent Platform), không thêm nhà cung cấp khác.
 
 ## Quy trình
 

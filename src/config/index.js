@@ -108,6 +108,8 @@ export function loadConfig() {
       review: bool('DESIGN_REVIEW', true),
       // Bước dàn chữ (mọi lần dựng): AI tách cụm nghĩa của tiêu đề / câu chốt / tiêu đề mục + chọn cụm nhấn trọn ý → dòng không ngắt giữa cụm.
       typeset: bool('DESIGN_TYPESET', true),
+      // Bước soát nội dung dàn ý (không áp khi giữ nguyên nội dung): trang AI viết quá dày chữ → Gemini viết gọn, chi tiết xuống ghi chú (contentReview).
+      tighten: bool('OUTLINE_TIGHTEN', true),
       // Bàn soát chữ (đo trên trang đã dựng, không dùng AI): rơi chữ, tràn khung, hình đè chữ → tự đổi kiểu / gỡ phần tử gây lỗi.
       lint: bool('DESIGN_LINT', true),
     }),

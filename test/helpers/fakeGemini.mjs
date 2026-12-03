@@ -14,6 +14,7 @@ import { deflateSync } from 'node:zlib';
 export function fakeOutline(title = 'Giới Thiệu Nền Tảng MISA AMIS') {
   return {
     sourceType: 'document',
+    genre: 'sales',
     imageKinds: [],
     title,
     theme: 'ocean',
@@ -80,6 +81,7 @@ function classify(body) {
     return { kind: 'design', n };
   }
   if (sys.includes('BƯỚC 1')) return { kind: 'outline', user };
+  if (sys.includes('VIẾT GỌN')) return { kind: 'tighten' };
   if (body?.generationConfig?.responseSchema?.properties?.shots) return { kind: 'visuals' };
   return { kind: 'extract' };
 }
@@ -146,6 +148,7 @@ export async function startFakeGemini({ port = 0, host = '127.0.0.1', delayMs = 
         const title = words.length >= 2 ? words.map((w) => w[0].toLocaleUpperCase('vi') + w.slice(1)).join(' ') : undefined;
         return send(200, textReply(fakeOutline(title)));
       }
+      if (c.kind === 'tighten') return send(200, textReply({ slides: [] }));
       if (c.kind === 'visuals') return send(200, textReply({ shots: [] }));
       return send(200, textReply('Nội dung tư liệu đã chép (giả lập).'));
     });
